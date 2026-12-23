@@ -6,13 +6,21 @@ Hold **H** for the item wheel and **Left Alt + H** for weapon devices. Configure
 
 ## Building
 
-Use the .NET 10 SDK or newer. From the repository root, build the standalone ZIP without deploying it.
+Find the release ZIPs in **`UseItemsAnywhere/release/`** under the repository root. Select `Release` to build the core ZIP or `Release-Fika` to build both ZIPs. The [Fika add-on](docs/fika.md#build-and-packaging) requires a `Fika.Core.dll` reference.
+
+With the .NET 10 SDK or newer, run either command from the repository root to package without installing.
 
 ```powershell
+# Core only
 dotnet build UseItemsAnywhere.sln -c Release -p:DeployOnBuild=false
+
+# Core and Fika add-on
+dotnet build UseItemsAnywhere.sln -c Release-Fika -p:DeployOnBuild=false
 ```
 
-The ZIP appears in `artifacts/packages/Release/`. The build restores `EscapeFromTushonka.GameLibs`, `BepInEx.Unity.IL2CPP` and `SPTushonka.Modules` from NuGet. The game supplies the runtime assemblies. See [build and test commands](docs/fika.md#build-and-packaging) for the optional add-on and local deployment settings.
+Each project also writes its ZIP beside its DLL in `bin/<configuration>/net10.0/` and in `artifacts/packages/<configuration>/`. Debug builds use these two locations only. Look for `Mod ZIP ->` in the build log for full paths.
+
+The build restores `EscapeFromTushonka.GameLibs`, `BepInEx.Unity.IL2CPP` and `SPTushonka.Modules` from NuGet. The game supplies the runtime assemblies.
 
 ## Inventory patches
 

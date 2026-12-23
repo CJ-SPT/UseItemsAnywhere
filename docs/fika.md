@@ -41,7 +41,9 @@ dotnet run --project tests/BackpackAccessMotion -c Release
 
 The add-on needs `Fika.Core.dll`. It checks `BepInEx/plugins/Fika/` under `TarkovDir`, then `artifacts/references/` in this repository. Pass `-p:FikaAssemblyPath=...` to use another path. The reference used for validation came from [Project Fika's 5.0 development branch at 53b92bb](https://github.com/project-fika/Fika-Plugin/tree/53b92bb4c51bfb67261f9a28a39b1cc430b4d90e).
 
-Both ZIPs go to `artifacts/packages/Release/`. Set `PackageUseItemsAnywhere=false` to skip packaging. Builds deploy only to existing BepInEx installations. The normal installation defaults to two directories above this repository. Set `TarkovDir` to override it. Headless deployment requires an explicit `TarkovHeadlessDir`. The add-on only deploys where Fika is installed. Set `DeployOnBuild=false` to skip installation.
+Find both ZIPs in `UseItemsAnywhere/release/` after a `Release-Fika` build. A regular `Release` build only refreshes the core ZIP. Each project also writes a copy beside its DLL in `bin/Release/net10.0/` and in `artifacts/packages/Release/`. Set `PackageUseItemsAnywhere=false` to skip packaging.
+
+Builds deploy only to existing BepInEx installations. The normal installation defaults to two directories above this repository. Set `TarkovDir` to override it. Headless deployment requires an explicit `TarkovHeadlessDir`. The add-on only deploys where Fika is installed. Set `DeployOnBuild=false` to skip installation.
 
 ## Acceptance
 

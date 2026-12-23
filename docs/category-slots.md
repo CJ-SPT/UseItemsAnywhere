@@ -40,8 +40,8 @@ dotnet run --project tests/QuickUseCategorySlots/QuickUseCategorySlots.Tests.csp
 dotnet build UseItemsAnywhere.sln -c Release -p:DeployOnBuild=false
 ```
 
-`DeployOnBuild=false` skips installation. Release builds write the DLL under
-`UseItemsAnywhere/bin/Release/net10.0/` and the ZIP under `artifacts/packages/Release/`.
+`DeployOnBuild=false` skips installation. Find the release ZIP in `UseItemsAnywhere/release/`
+or beside the DLL in `UseItemsAnywhere/bin/Release/net10.0/`.
 Pass `-p:PackageUseItemsAnywhere=false` to skip packaging too.
 
 The test executable links the production inventory, classification, reservation,

@@ -2,23 +2,33 @@
   <PropertyGroup Condition="'$(IsUseItemsPlugin)' == 'true'">
     <UseItemsArtifacts>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)artifacts', 'packages', '$(Configuration)'))</UseItemsArtifacts>
     <UseItemsStage>$([MSBuild]::NormalizeDirectory('$(UseItemsArtifacts)', 'stage', '$(MSBuildProjectName)'))</UseItemsStage>
+    <UseItemsZipName>$(MSBuildProjectName)-$(Version)-$(Configuration).zip</UseItemsZipName>
+    <UseItemsPackage>$(UseItemsArtifacts)$(UseItemsZipName)</UseItemsPackage>
   </PropertyGroup>
-  <Target Name="CollectUseItemsFiles" Condition="'$(IsUseItemsPlugin)' == 'true'">
-    <ItemGroup>
-      <UseItemsFile Include="$(TargetPath)" />
-      <UseItemsFile Include="$(MSBuildThisFileDirectory)LICENSE" />
-      <UseItemsFile Include="$(MSBuildThisFileDirectory)UseItemsAnywhere\Resources\quickusewheel;$(MSBuildThisFileDirectory)UseItemsAnywhere\Resources\itemusedelaytimer"
-                    Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere'" />
-    </ItemGroup>
-  </Target>
-  <Target Name="PackageUseItems" AfterTargets="Build" DependsOnTargets="CollectUseItemsFiles"
+  <ItemGroup Condition="'$(IsUseItemsPlugin)' == 'true'">
+    <UseItemsFile Include="$(TargetPath)" />
+    <UseItemsFile Include="$(MSBuildThisFileDirectory)LICENSE" />
+    <UseItemsFile Include="$(MSBuildThisFileDirectory)UseItemsAnywhere\Resources\quickusewheel;$(MSBuildThisFileDirectory)UseItemsAnywhere\Resources\itemusedelaytimer"
+                  Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(IsUseItemsPlugin)' == 'true' And '$(PackageUseItemsAnywhere)' == 'true'">
+    <UseItemsZipCopy Include="$(TargetDir)$(UseItemsZipName)" />
+    <!-- Keep both release packages together in the original plugin's release folder. -->
+    <UseItemsZipCopy Include="$(MSBuildThisFileDirectory)UseItemsAnywhere\release\$(UseItemsZipName)" Condition="'$(Configuration)' == 'Release'" />
+    <UpToDateCheckInput Include="@(UseItemsFile)" Set="UseItemsPackage" />
+    <UpToDateCheckOutput Include="$(UseItemsPackage);@(UseItemsZipCopy)" Set="UseItemsPackage" />
+    <FileWrites Include="$(TargetDir)$(UseItemsZipName)" />
+  </ItemGroup>
+  <Target Name="PackageUseItems" AfterTargets="Build"
           Condition="'$(IsUseItemsPlugin)' == 'true' And '$(PackageUseItemsAnywhere)' == 'true'">
     <Error Condition="!$([System.String]::Copy('$(UseItemsStage)').StartsWith('$(MSBuildThisFileDirectory)artifacts\packages\'))" Text="Package staging must stay inside this repository's artifacts/packages directory." />
     <RemoveDir Directories="$(UseItemsStage)" />
     <Copy SourceFiles="@(UseItemsFile)" DestinationFolder="$(UseItemsStage)BepInEx\plugins\UseItemsAnywhere\" />
-    <ZipDirectory SourceDirectory="$(UseItemsStage)" DestinationFile="$(UseItemsArtifacts)$(MSBuildProjectName)-$(Version)-$(Configuration).zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(UseItemsStage)" DestinationFile="$(UseItemsPackage)" Overwrite="true" />
+    <Copy SourceFiles="$(UseItemsPackage)" DestinationFiles="%(UseItemsZipCopy.Identity)" />
+    <Message Importance="high" Text="Mod ZIP -&gt; %(UseItemsZipCopy.Identity)" />
   </Target>
-  <Target Name="DeployUseItems" AfterTargets="Build" DependsOnTargets="CollectUseItemsFiles"
+  <Target Name="DeployUseItems" AfterTargets="Build"
           Condition="'$(IsUseItemsPlugin)' == 'true' And '$(DeployOnBuild)' != 'false'">
     <Copy SourceFiles="@(UseItemsFile)" DestinationFolder="$(TarkovDir)BepInEx\plugins\UseItemsAnywhere\" SkipUnchangedFiles="true"
           Condition="Exists('$(TarkovDir)BepInEx') And ('$(MSBuildProjectName)' == 'UseItemsAnywhere' Or Exists('$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll'))" />
