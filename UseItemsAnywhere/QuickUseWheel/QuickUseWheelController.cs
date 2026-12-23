@@ -25,7 +25,7 @@ internal sealed class QuickUseWheelController
     private const float MouseSelectionSpeed = 24f;
     private const float MaximumSelectionRadius = 280f;
 
-    private static readonly Callback<IHandsController> IgnoreHandsResult = _ => { };
+    private static readonly Callback<IHandsController> IgnoreHandsResult = new Action<Result<IHandsController>>(_ => { });
     private static Player? _pendingOpenRequest;
 
     private readonly QuickUseWheelInventory _inventory = new();
@@ -60,7 +60,7 @@ internal sealed class QuickUseWheelController
     private bool _pendingClickArmed;
     private GamePlayerOwner? _playerOwner;
     private bool _previousBlockFirearms;
-    private Action<Player>? _previousRotationAction;
+    private Il2CppSystem.Action<Player>? _previousRotationAction;
     private string? _lastItemTemplateId;
 
     internal static bool InputBlocked { get; private set; }
@@ -230,7 +230,7 @@ internal sealed class QuickUseWheelController
         if (!_isOpen
             && Configuration.PendingItemUseBehavior.Value == Configuration.PendingUseMode.OpenWheel
             && TryGetLocalPlayer(out var localPlayer, out _)
-            && ReferenceEquals(localPlayer, requestedPlayer))
+            && Equals(localPlayer, requestedPlayer))
         {
             Open(WheelMode.Items, true);
         }
@@ -256,7 +256,7 @@ internal sealed class QuickUseWheelController
         var afterRefresh = GetSelectedEntry();
         // A refill in the same frame as release/click must not confirm an unseen item.
         _categorySelectionChangedThisUpdate = beforeRefresh is { Category: not QuickUseCategory.Unassigned }
-            && (!ReferenceEquals(beforeRefresh.Value.Item?.Item, afterRefresh?.Item?.Item)
+            && (!Equals(beforeRefresh.Value.Item?.Item, afterRefresh?.Item?.Item)
                 || beforeRefresh.Value.Category != afterRefresh?.Category);
         UpdateSelection();
 
@@ -598,7 +598,7 @@ internal sealed class QuickUseWheelController
 
     private static void UseSelectedItem(Player player, Item selectedItem, Item? pendingItem)
     {
-        if (pendingItem is not null && !ReferenceEquals(pendingItem, selectedItem))
+        if (pendingItem is not null && !Equals(pendingItem, selectedItem))
         {
             if (Configuration.PendingItemUseBehavior.Value == Configuration.PendingUseMode.QueueOne)
             {
@@ -840,7 +840,7 @@ internal sealed class QuickUseWheelController
             {
                 return "LMB: CLOSE";
             }
-            if (selectedItem.HasValue && ReferenceEquals(selectedItem.Value.Item, _pendingItemOnOpen))
+            if (selectedItem.HasValue && Equals(selectedItem.Value.Item, _pendingItemOnOpen))
             {
                 return "CURRENTLY PENDING  •  LMB: KEEP";
             }
@@ -858,7 +858,7 @@ internal sealed class QuickUseWheelController
         }
         if (_pendingItemOnOpen is not null)
         {
-            if (selectedItem.HasValue && ReferenceEquals(selectedItem.Value.Item, _pendingItemOnOpen))
+            if (selectedItem.HasValue && Equals(selectedItem.Value.Item, _pendingItemOnOpen))
             {
                 return "CURRENTLY PENDING";
             }
@@ -992,7 +992,7 @@ internal sealed class QuickUseWheelController
     {
         player = null!;
         playerOwner = null!;
-        if (Singleton<AbstractGame>.Instance is not BaseLocalGame<EftGamePlayerOwner> localGame || !localGame.PlayerOwner)
+        if (CoopRuntime.LocalGameOwner is not { } localGame || !localGame.PlayerOwner)
         {
             return false;
         }

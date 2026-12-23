@@ -11,6 +11,7 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
+		Release-Fika|Any CPU = Release-Fika|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{A33A1B4E-9947-4326-8D10-D9F9FB52B62E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -18,9 +19,11 @@ Global
 		{A33A1B4E-9947-4326-8D10-D9F9FB52B62E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A33A1B4E-9947-4326-8D10-D9F9FB52B62E}.Release|Any CPU.Build.0 = Release|Any CPU
 		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A33A1B4E-9947-4326-8D10-D9F9FB52B62E}.Release-Fika|Any CPU.ActiveCfg = Release|Any CPU
+		{A33A1B4E-9947-4326-8D10-D9F9FB52B62E}.Release-Fika|Any CPU.Build.0 = Release|Any CPU
+		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Release-Fika|Any CPU.ActiveCfg = Release|Any CPU
+		{15DC5923-02A3-4010-ABF8-1B7FFE5DDC23}.Release-Fika|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

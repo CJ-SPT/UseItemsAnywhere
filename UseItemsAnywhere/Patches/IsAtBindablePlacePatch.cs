@@ -6,7 +6,7 @@ using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using MultiFlare;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Extensions;
 using UseItemsAnywhere.Integration;
 

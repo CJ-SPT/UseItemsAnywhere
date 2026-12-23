@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.QuickUseWheel;
 using UseItemsAnywhere.Integration;
 

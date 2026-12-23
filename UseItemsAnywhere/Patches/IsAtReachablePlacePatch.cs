@@ -3,7 +3,7 @@ using System;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Extensions;
 using UseItemsAnywhere.Integration;
 

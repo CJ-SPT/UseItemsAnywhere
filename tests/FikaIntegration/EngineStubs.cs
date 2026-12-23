@@ -9,14 +9,22 @@ namespace UnityEngine
     public static class Time { public static float time; }
     public struct Vector2 { public float sqrMagnitude; }
 }
-namespace BepInEx.Bootstrap
+namespace BepInEx.Unity.IL2CPP
 {
-    public static class Chainloader { public static Dictionary<string, object> PluginInfos = new(); }
+    public sealed class IL2CPPChainloader
+    {
+        public static IL2CPPChainloader Instance = new();
+        public Dictionary<string, object> Plugins = new();
+    }
 }
 namespace Comfort.Common
 {
     public static class Singleton<T> { public static T? Instance; }
-    public delegate void Callback<T>(Result<T> result);
+    public sealed class Callback<T>(Action<Result<T>> action)
+    {
+        public static implicit operator Callback<T>(Action<Result<T>> action) => new(action);
+        public void Invoke(Result<T> result) => action(result);
+    }
     public sealed class Result<T>(T value, bool succeed = true)
     { public T Value = value; public bool Succeed = succeed; public bool Failed => !Succeed; }
 }
@@ -46,7 +54,7 @@ namespace EFT.InventoryLogic
 namespace EFT
 {
     public interface IBotGame { }
-    public class AbstractGame { }
+    public class AbstractGame { public T? TryCast<T>() where T : class => this as T; }
     public class GamePlayerOwner : UnityEngine.Object { public Player Player = null!; }
     public class EftGamePlayerOwner : GamePlayerOwner { }
     public class BaseLocalGame<T> : AbstractGame where T : GamePlayerOwner { public T PlayerOwner = null!; }
@@ -105,7 +113,7 @@ namespace HarmonyLib
     public static class AccessTools
     { public static MethodInfo Method(Type type, string name, Type[] parameters) => type.GetMethod(name, parameters)!; }
 }
-namespace SPT.Reflection.Patching
+namespace SPTushonka.Reflection.Patching
 {
     public abstract class ModulePatch { protected abstract MethodBase GetTargetMethod(); }
     public class PatchPrefixAttribute : Attribute { }
@@ -127,7 +135,7 @@ namespace UseItemsAnywhere
     }
     public static class Plugin
     {
-        public const string PluginVersion = "2.1.6";
+        public const string PluginVersion = "3.0.0";
         public static ItemUseDelayTimer.ItemUseDelayTimerController? DelayTimer;
         public static Log? LogSource;
         public sealed class Log { public void LogWarning(object? message) { } }
@@ -162,3 +170,15 @@ namespace UseItemsAnywhere.QuickUseWheel
     public static class QuickUseWheelController { public static void RequestPendingOpen(EFT.Player player) { } }
     public static class QuickUseWheelInventory { public static bool IsItemStillUsable(EFT.Player player, Item item) => true; }
 }
+
+#if !FIKA
+// Only the wire fields consumed by RulesCodec. Transport tests require a Fika assembly.
+namespace UseItemsAnywhereFika
+{
+    public struct RulesReplyPacket
+    {
+        public int Protocol;
+        public string CoreVersion, RequestId, RulesJson, Error;
+    }
+}
+#endif

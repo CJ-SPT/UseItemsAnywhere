@@ -1,97 +1,260 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
+using EFT;
 using EFT.InventoryLogic;
+using EFT.UI;
 using HarmonyLib;
+using SPTushonka.Reflection.Patching;
+using UseItemsAnywhere.Integration;
 
 namespace UseItemsAnywhere.Patches;
 
-// Patch the concrete callers, not the generic query itself: Mono can share generic
-// method bodies. Each replacement retains the original item type and predicate.
-internal static class InventoryQueryPatches
+// Hook only concrete actions. A patch on GetAcceptableItemsNonAlloc<Magazine>
+// makes IL2CPP use the magazine method context for unrelated lists (including
+// meds and food), even when the prefix lets the original method run.
+// The selection callbacks can run after the input method has returned.
+internal sealed class ReloadPatch : ModulePatch
 {
-    private const string HarmonyId = "com.cj.useFromAnywhere.inventory-queries";
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.Reload));
 
-    internal static readonly (string Type, string Method, string Query)[] Targets =
-    [
-        ("EFT.FirearmHandsInputTranslator", "Reload", nameof(InventorySlotQueries.ReloadItems)),
-        ("EFT.FirearmHandsInputTranslator", "ReloadBarrels", nameof(InventorySlotQueries.CollectReloadItems)),
-        ("EFT.FirearmHandsInputTranslator", "ReloadRevolverDrum", nameof(InventorySlotQueries.CollectReloadItems)),
-        ("EFT.FirearmHandsInputTranslator", "ReloadWithAmmo", nameof(InventorySlotQueries.CollectReloadItems)),
-        ("EFT.FirearmHandsInputTranslator", "ReloadExternalMagazine", nameof(InventorySlotQueries.CollectReloadItems)),
-        ("EFT.FirearmHandsInputTranslator+CG_LoadAmmoToChamber", "method_0", nameof(InventorySlotQueries.CollectReloadItems)),
-        ("EFT.PlayerInputTranslator", "vmethod_1", nameof(InventorySlotQueries.CollectGrenades)),
-        ("EFT.UI.ItemUiContext", "FindSuitableMagazine", nameof(InventorySlotQueries.ReloadItems)),
-        ("EFT.UI.AmmoSelector+CG_FindAmmoForWeapon", "method_0", nameof(InventorySlotQueries.ReloadItems)),
-        ("EFT.UI.AmmoSelector+CG_FindAmmoForWeapon", "method_6", nameof(InventorySlotQueries.ReloadItems)),
-        ("BotReload", "GetMagazineForReload", nameof(InventorySlotQueries.CollectNativeItems)),
-        ("BotReload", "AddAmmoToMagazines", nameof(InventorySlotQueries.CollectNativeItems)),
-        ("BotReloadOnlyBarrel", "CanReload", nameof(InventorySlotQueries.CollectNativeItems)),
-        ("BotReloadRevolver", "CanReload", nameof(InventorySlotQueries.CollectNativeItems)),
-    ];
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
 
-    internal static void Enable()
-    {
-        var harmony = new Harmony(HarmonyId);
-        var transpiler = new HarmonyMethod(AccessTools.Method(typeof(InventoryQueryPatches), nameof(Transpiler)));
-        // Resolve all targets first so a game-version mismatch cannot silently drop reload paths.
-        var methods = Targets.Select(target =>
-        {
-            var type = typeof(Inventory).Assembly.GetType(target.Type, true)!;
-            return AccessTools.DeclaredMethod(type, target.Method)
-                ?? throw new MissingMethodException(target.Type, target.Method);
-        }).ToArray();
-        try
-        {
-            foreach (var method in methods) harmony.Patch(method, transpiler: transpiler);
-        }
-        catch
-        {
-            harmony.UnpatchSelf();
-            throw;
-        }
-    }
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
 
-    internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
-    {
-        var target = Targets.Single(entry => entry.Type == __originalMethod.DeclaringType!.FullName
-            && entry.Method == __originalMethod.Name);
-        var replacement = typeof(InventorySlotQueries).GetMethod(target.Query, BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(InventorySlotQueries).FullName, target.Query);
-        var changed = 0;
-        var result = instructions.ToList();
-        foreach (var instruction in result)
-        {
-            if ((instruction.opcode != OpCodes.Call && instruction.opcode != OpCodes.Callvirt)
-                || instruction.operand is not MethodInfo called
-                || called.DeclaringType != typeof(InventoryController)
-                || !called.IsGenericMethod
-                || (called.Name != nameof(InventoryController.GetReachableItemsOfType)
-                    && called.Name != nameof(InventoryController.GetReachableItemsOfTypeNonAlloc)))
-            {
-                continue;
-            }
-            var itemType = called.GetGenericArguments()[0];
-            if (itemType != typeof(Ammo) && itemType != typeof(Magazine) && itemType != typeof(ThrowWeap))
-            {
-                throw new InvalidOperationException($"Unexpected inventory query type in {__originalMethod}: {itemType}");
-            }
-            var expectedParameters = target.Query == nameof(InventorySlotQueries.ReloadItems) ? 1 : 2;
-            if (called.GetParameters().Length != expectedParameters)
-            {
-                throw new InvalidOperationException($"Inventory query signature changed in {__originalMethod}");
-            }
-            // Keep branch labels and exception boundaries on the original instruction.
-            instruction.opcode = OpCodes.Call;
-            instruction.operand = replacement.MakeGenericMethod(itemType);
-            changed++;
-        }
-        if (changed != 1)
-        {
-            throw new InvalidOperationException($"Expected one inventory query in {__originalMethod}, found {changed}");
-        }
-        return result;
-    }
+internal sealed class ReloadBarrelsPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.ReloadBarrels));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class ReloadRevolverDrumPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.ReloadRevolverDrum));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class ReloadWithAmmoPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.ReloadWithAmmo));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class ReloadExternalMagazinePatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.ReloadExternalMagazine));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class QuickReloadPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.QuickReload));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class LoadAmmoToChamberPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.LoadAmmoToChamber));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class ChamberAmmoPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator.__c__DisplayClass26_0), nameof(FirearmHandsInputTranslator.__c__DisplayClass26_0.Method_Internal_Boolean_Weapon_0));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator.__c__DisplayClass26_0 __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance.__4__this._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class ChamberSelectionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(FirearmHandsInputTranslator.__c__DisplayClass26_0), nameof(FirearmHandsInputTranslator.__c__DisplayClass26_0.Method_Internal_Void_List_1_Ammo_Weapon_0));
+
+    [PatchPrefix]
+    private static void Prefix(FirearmHandsInputTranslator.__c__DisplayClass26_0 __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance.__4__this._player);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class GrenadeInputPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(PlayerInputTranslator), nameof(PlayerInputTranslator.SetRandomGrenadeInHands));
+
+    [PatchPrefix]
+    private static void Prefix(PlayerInputTranslator __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player, ItemCategory.Grenades);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class FindSuitableMagazinePatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(ItemUiContext), nameof(ItemUiContext.FindSuitableMagazine));
+
+    [PatchPrefix]
+    private static void Prefix(ItemUiContext __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._inventoryController);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class FindAmmoForWeaponPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(AmmoSelector), nameof(AmmoSelector.FindAmmoForWeapon));
+
+    [PatchPrefix]
+    private static void Prefix(InventoryController controller, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(controller);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class MagazineSelectionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(AmmoSelector.__c__DisplayClass19_0), nameof(AmmoSelector.__c__DisplayClass19_0.Method_Internal_IEnumerable_1_Item_PDM_0));
+
+    [PatchPrefix]
+    private static void Prefix(AmmoSelector.__c__DisplayClass19_0 __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance.controller);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class AlternateMagazineSelectionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(AmmoSelector.__c__DisplayClass19_0), nameof(AmmoSelector.__c__DisplayClass19_0.Method_Internal_IEnumerable_1_Item_PDM_1));
+
+    [PatchPrefix]
+    private static void Prefix(AmmoSelector.__c__DisplayClass19_0 __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance.controller);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class AmmoSelectionPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(AmmoSelector.__c__DisplayClass19_0), nameof(AmmoSelector.__c__DisplayClass19_0.Method_Internal_IEnumerable_1_Ammo_0));
+
+    [PatchPrefix]
+    private static void Prefix(AmmoSelector.__c__DisplayClass19_0 __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance.controller);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class BotMagazinePatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(BotReload), nameof(BotReload.GetMagazineForReload));
+
+    [PatchPrefix]
+    private static void Prefix(BotReload __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player, null);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class BotAmmoPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(BotReload), nameof(BotReload.AddAmmoToMagazines));
+
+    [PatchPrefix]
+    private static void Prefix(BotReload __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player, null);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class BotBarrelPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(BotReloadOnlyBarrel), nameof(BotReloadOnlyBarrel.CanReload));
+
+    [PatchPrefix]
+    private static void Prefix(BotReloadOnlyBarrel __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player, null);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
+}
+
+internal sealed class BotRevolverPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.DeclaredMethod(typeof(BotReloadRevolver), nameof(BotReloadRevolver.CanReload));
+
+    [PatchPrefix]
+    private static void Prefix(BotReloadRevolver __instance, out InventorySlotScope? __state) =>
+        __state = InventorySlotScope.Enter(__instance._player, null);
+
+    [PatchFinalizer]
+    private static void Restore(InventorySlotScope? __state) => __state?.Restore();
 }

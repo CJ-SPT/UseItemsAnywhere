@@ -2,9 +2,13 @@ using System;
 using System.IO;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using Il2CppInterop.Runtime.Injection;
+using UnityEngine;
 using DrakiaXYZ.VersionChecker;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.ItemUseDelayTimer;
+using UseItemsAnywhere.BackpackAccess;
 using UseItemsAnywhere.Patches;
 using UseItemsAnywhere.QuickUseWheel;
 using UseItemsAnywhere.UI;
@@ -15,11 +19,11 @@ namespace UseItemsAnywhere;
 [BepInPlugin(PluginGuid, "Use Items Anywhere", PluginVersion)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("com.SPT.custom", "4.1.0")]
-public class Plugin : BaseUnityPlugin
+[BepInDependency("com.sptushonka.core", "5.0.0")]
+public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.cj.useFromAnywhere";
-    public const string PluginVersion = "2.1.6";
+    public const string PluginVersion = "3.0.0";
 
     private readonly QuickUseWheelController _quickUseWheel = new();
     private readonly ItemUseDelayTimerController _itemUseDelayTimer = new();
@@ -28,38 +32,39 @@ public class Plugin : BaseUnityPlugin
     internal static ItemUseDelayTimerController? DelayTimer { get; private set; }
     internal static ManualLogSource? LogSource { get; private set; }
 
-    public const int TarkovVersion = 40743;
+    public const int TarkovVersion = 48982;
 
-    internal void Awake()
+    public override void Load()
     {
-        if (!VersionChecker.CheckEftVersion(Logger, Info, Config))
+        if (!VersionChecker.CheckEftVersion(Log, Config))
         {
             throw new Exception("Invalid EFT Version");
         }
 
-        DontDestroyOnLoad(this);
-        LogSource = Logger;
+        LogSource = Log;
+        var driver = AddComponent<PluginDriver>();
+        driver.Owner = this;
         Configuration.Init(Config);
         CoopRuntime.Cleanup += ResetSession;
         if (!CoopRuntime.IsHeadless)
         {
-            var pluginDirectory = Path.GetDirectoryName(Info.Location)!;
-            _runtimeUi = new RuntimeUiService(pluginDirectory, Logger, transform);
-            _quickUseWheel.Initialize(Logger, _runtimeUi);
+            var pluginDirectory = Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!;
+            ClassInjector.RegisterTypeInIl2Cpp<BackpackHeldItemVisibility>();
+            _runtimeUi = new RuntimeUiService(pluginDirectory, Log, driver.transform);
+            _quickUseWheel.Initialize(Log, _runtimeUi);
             _itemUseDelayTimer.Initialize(_runtimeUi);
             DelayTimer = _itemUseDelayTimer;
         }
 
-        InventoryQueryPatches.Enable();
-
         var patchManager = new PatchManager(this, true);
         patchManager.EnablePatches();
+        ModulePatch.Summarise("Use Items Anywhere");
     }
 
     internal void Update()
     {
         CoopRuntime.Tick();
-        if (_runtimeUi == null) return;
+        if (_runtimeUi == null || CoopRuntime.IsHeadless) return;
         if (Configuration.ClearItemAccessDelay.Value.IsDown())
         {
             ItemAccessDelayPatch.ClearPendingItemAccess();
@@ -88,4 +93,12 @@ public class Plugin : BaseUnityPlugin
         _runtimeUi?.Destroy();
         _runtimeUi = null;
     }
+}
+
+public sealed class PluginDriver(IntPtr pointer) : MonoBehaviour(pointer)
+{
+    internal Plugin? Owner;
+
+    private void Update() => Owner?.Update();
+    private void OnDestroy() => Owner?.OnDestroy();
 }

@@ -1,46 +1,22 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Integration;
+using Native = Il2CppSystem.Collections.Generic;
 
 namespace UseItemsAnywhere.Patches;
 
-internal class GrenadeThrowingSlotsPatch : ModulePatch
+internal sealed class GrenadeThrowingSlotsPatch : ModulePatch
 {
-    private static HashSet<Slot>? _grenadeThrowingSlots;
-    
-    protected override MethodBase GetTargetMethod()
-    {
-        return AccessTools.PropertyGetter(
-            typeof(InventoryEquipment),
-            nameof(InventoryEquipment.GrenadeThrowingSlots)
-        );
-    }
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.PropertyGetter(typeof(InventoryEquipment), nameof(InventoryEquipment.GrenadeThrowingSlots));
 
     [PatchPrefix]
-    public static bool PatchPrefix(InventoryEquipment __instance, ref IReadOnlyList<Slot> __result)
+    internal static bool PatchPrefix(InventoryEquipment __instance, ref Native.IReadOnlyList<Slot> __result)
     {
         if (!CoopRuntime.FeaturesEnabled) return true;
-
-        if (_grenadeThrowingSlots == null)
-        {
-            _grenadeThrowingSlots = [];
-        }
-        else
-        {
-            _grenadeThrowingSlots.Clear();
-        }
-        
-        foreach (var eSlot in Configuration.ActiveRules.Slots(ItemCategory.Grenades))
-        {
-            var slot = InventorySlotQueries.ExistingSlot(__instance, eSlot);
-            if (slot != null) _grenadeThrowingSlots.Add(slot);
-        }
-        
-        __result = [.._grenadeThrowingSlots];
+        __result = InventorySlotQueries.GetSlots(__instance, Configuration.ActiveRules.Slots(ItemCategory.Grenades));
         return false;
     }
 }

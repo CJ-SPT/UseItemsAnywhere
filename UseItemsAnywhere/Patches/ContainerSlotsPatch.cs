@@ -1,36 +1,24 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Integration;
+using Native = Il2CppSystem.Collections.Generic;
 
 namespace UseItemsAnywhere.Patches;
 
-public class ContainerSlotsPatch : ModulePatch
+internal sealed class ContainerSlotsPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod()
-    {
-        return AccessTools.PropertyGetter(
-            typeof(InventoryEquipment),
-            nameof(InventoryEquipment.ContainerSlots)
-        );
-    }
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.PropertyGetter(typeof(InventoryEquipment), nameof(InventoryEquipment.ContainerSlots));
 
     [PatchPrefix]
-    public static bool PatchPrefix(InventoryEquipment __instance, ref IReadOnlyList<Slot> __result)
+    internal static bool PatchPrefix(InventoryEquipment __instance, ref Native.IReadOnlyList<Slot> __result)
     {
         if (!CoopRuntime.FeaturesEnabled) return true;
-
-        __result = new Slot?[]
-        {
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.Backpack),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.TacticalVest),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.Pockets),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.ArmBand),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.SecuredContainer),
-        }.OfType<Slot>().ToArray();
+        __result = InventorySlotQueries.GetSlots(__instance,
+            [EquipmentSlot.Backpack, EquipmentSlot.TacticalVest, EquipmentSlot.Pockets,
+                EquipmentSlot.ArmBand, EquipmentSlot.SecuredContainer]);
         return false;
     }
 }

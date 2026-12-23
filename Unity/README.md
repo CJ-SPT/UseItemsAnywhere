@@ -4,9 +4,14 @@
 `quickusewheel` and `itemusedelaytimer`. It generates the prefabs and supporting
 UI sprites, then builds self-contained Windows asset bundles.
 
-The project currently targets Unity `2022.3.43f1`. Copy the builder into the
-same relative path in a Unity project that has UGUI and TextMesh Pro installed,
-then run:
+The checked-in bundles were built with Unity `2022.3.43f1`. The SPT 5.0
+client for EFT build 48982 runs Unity `6000.5.7f1`. For a fresh build, use
+the matching editor with UGUI and TextMesh Pro and copy the builder to
+the same relative path. The wheel uses a native radial `Image` with the
+`CenterBorder` circle sprite. Keep the empty `SegmentTemplate` under the
+center controls in draw order.
+
+Run the builder from PowerShell.
 
 ```powershell
 & 'C:\Path\To\Unity.exe' `

@@ -3,15 +3,20 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <TarkovDir Condition="'$(TarkovDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\</TarkovDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../UseItemsAnywhere/Patches/InventorySlotQueries.cs" Link="InventorySlotQueries.cs" />
-    <Compile Include="../../UseItemsAnywhere/Patches/InventoryQueryPatches.cs" Link="InventoryQueryPatches.cs" />
+    <Compile Include="../../UseItemsAnywhere/Patches/InventorySlotScope.cs" Link="InventorySlotScope.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/ContainerSlotsPatch.cs" Link="ContainerSlotsPatch.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/PaymentSlotsPatch.cs" Link="PaymentSlotsPatch.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/GrenadeThrowingSlotsPatch.cs" Link="GrenadeThrowingSlotsPatch.cs" />
-    <Reference Include="0Harmony" HintPath="$(TarkovDir)BepInEx/core/0Harmony.dll" />
-    <Reference Include="Mono.Cecil" HintPath="$(TarkovDir)BepInEx/core/Mono.Cecil.dll" />
+    <ProjectReference Include="../../UseItemsAnywhere/UseItemsAnywhere.csproj" ReferenceOutputAssembly="false"
+                      AdditionalProperties="DeployOnBuild=false;PackageUseItemsAnywhere=false" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="$(GameLibsVersion)" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="PluginPath" Value="$(MSBuildThisFileDirectory)../../UseItemsAnywhere/bin/$(Configuration)/$(TargetFramework)/UseItemsAnywhere.dll" />
+    <AssemblyMetadata Include="GameLibsPath" Value="$(PkgEscapeFromTushonka_GameLibs)/ref/net10.0/Assembly-CSharp.dll" />
   </ItemGroup>
 </Project>

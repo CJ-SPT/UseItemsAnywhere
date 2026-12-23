@@ -55,7 +55,7 @@ internal sealed class WeaponDeviceWheelInventory
     internal bool IsCurrentFirearm(Player player)
     {
         return _controller is not null
-            && ReferenceEquals(player.HandsController, _controller);
+            && Equals(player.HandsController, _controller);
     }
 
     internal bool Toggle(Player player, WeaponDeviceWheelItem item)

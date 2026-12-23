@@ -40,14 +40,14 @@ dotnet run --project tests/QuickUseCategorySlots/QuickUseCategorySlots.Tests.csp
 dotnet build UseItemsAnywhere.sln -c Release -p:DeployOnBuild=false
 ```
 
-`DeployOnBuild=false` skips the existing post-build installation and release
-packaging target. The compiled DLL remains under
-`UseItemsAnywhere/bin/Release/netstandard2.1/`. Default build behavior is unchanged.
+`DeployOnBuild=false` skips installation. Release builds write the DLL under
+`UseItemsAnywhere/bin/Release/net10.0/` and the ZIP under `artifacts/packages/Release/`.
+Pass `-p:PackageUseItemsAnywhere=false` to skip packaging too.
 
 The test executable links the production inventory, classification, reservation,
 entry, and pagination code with substitutes for the native game boundary. The
-main project compiles against installed EFT/SPT assemblies. These checks do not
-prove live Unity rendering or input behavior.
+main project uses the SPT 5.0 NuGet references. Live rendering and input still
+require an in-game check.
 
 ## In-game acceptance checks
 

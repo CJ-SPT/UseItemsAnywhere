@@ -21,8 +21,8 @@
   <Target Name="DeployUseItems" AfterTargets="Build" DependsOnTargets="CollectUseItemsFiles"
           Condition="'$(IsUseItemsPlugin)' == 'true' And '$(DeployOnBuild)' != 'false'">
     <Copy SourceFiles="@(UseItemsFile)" DestinationFolder="$(TarkovDir)BepInEx\plugins\UseItemsAnywhere\" SkipUnchangedFiles="true"
-          Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere' Or Exists('$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll')" />
+          Condition="Exists('$(TarkovDir)BepInEx') And ('$(MSBuildProjectName)' == 'UseItemsAnywhere' Or Exists('$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll'))" />
     <Copy SourceFiles="@(UseItemsFile)" DestinationFolder="$(TarkovHeadlessDir)\BepInEx\plugins\UseItemsAnywhere\" SkipUnchangedFiles="true"
-          Condition="Exists('$(TarkovHeadlessDir)\BepInEx') And ('$(MSBuildProjectName)' == 'UseItemsAnywhere' Or Exists('$(TarkovHeadlessDir)\BepInEx\plugins\Fika\Fika.Core.dll'))" />
+          Condition="'$(TarkovHeadlessDir)' != '' And Exists('$(TarkovHeadlessDir)\BepInEx') And ('$(MSBuildProjectName)' == 'UseItemsAnywhere' Or Exists('$(TarkovHeadlessDir)\BepInEx\plugins\Fika\Fika.Core.dll'))" />
   </Target>
 </Project>

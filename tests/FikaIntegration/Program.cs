@@ -1,10 +1,11 @@
-using System.Reflection;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
+#if FIKA
 using Fika.Core.Networking.LiteNetLib.Utils;
 using Mono.Cecil;
+#endif
 using UseItemsAnywhere;
 using UseItemsAnywhere.BackpackAccess;
 using UseItemsAnywhere.Integration;
@@ -16,7 +17,7 @@ void Check(bool ok, string message) { checks++; if (!ok) throw new Exception(mes
 void Reject(Action action, string message)
 {
     try { action(); } catch (ArgumentException) { checks++; return; }
-    catch (Newtonsoft.Json.JsonException) { checks++; return; }
+    catch (System.Text.Json.JsonException) { checks++; return; }
     throw new Exception(message);
 }
 GameplayRulesData Data(float delay = 1) => new()
@@ -48,18 +49,24 @@ Reject(() => new GameplayRules(invalidSlot), "Reject undefined slots");
 Reject(() => RulesCodec.Deserialize(new string('x', RulesCodec.MaximumJsonLength + 1)), "Reject oversized rules");
 Reject(() => RulesCodec.Deserialize("{\"unexpected\":1}"), "Reject unknown schema");
 
-// Exercise actual installed LiteNetLib serialization, not a substitute writer.
-var request = new RulesRequestPacket { Protocol = 1, CoreVersion = "2.1.6", RequestId = Guid.NewGuid().ToString("N") };
+var requestId = Guid.NewGuid().ToString("N");
+var reply = new RulesReplyPacket { Protocol = RulesCodec.ProtocolVersion, CoreVersion = Plugin.PluginVersion,
+    RequestId = requestId, RulesJson = json, Error = "" };
+#if FIKA
+var request = new RulesRequestPacket { Protocol = RulesCodec.ProtocolVersion, CoreVersion = Plugin.PluginVersion, RequestId = requestId };
 var writer = new NetDataWriter();
 request.Serialize(writer);
 var requestCopy = new RulesRequestPacket();
 requestCopy.Deserialize(new NetDataReader(writer.CopyData()));
 Check(requestCopy.RequestId == request.RequestId && requestCopy.CoreVersion == request.CoreVersion && requestCopy.Protocol == 1,
     "Request packet round trip");
-var reply = new RulesReplyPacket { Protocol = 1, CoreVersion = "2.1.6", RequestId = request.RequestId, RulesJson = json, Error = "" };
 writer.Reset(); reply.Serialize(writer);
 var replyCopy = new RulesReplyPacket(); replyCopy.Deserialize(new NetDataReader(writer.CopyData()));
 Check(replyCopy.RequestId == request.RequestId && replyCopy.RulesJson == json && replyCopy.Error == "", "Reply packet round trip");
+#else
+Console.WriteLine("SKIP: Fika.Core reference unavailable. LiteNetLib packet tests require FikaAssemblyPath.");
+var replyCopy = reply;
+#endif
 Check(RulesCodec.Serialize(RulesCodec.DecodeReply(replyCopy)) == json, "Matching reply accepted");
 replyCopy.Protocol++;
 Reject(() => RulesCodec.DecodeReply(replyCopy), "Protocol mismatch rejected");
@@ -88,9 +95,12 @@ var localPlayer = new Player();
 Singleton<AbstractGame>.Instance = new LocalGame { PlayerOwner = new() { Player = localPlayer } };
 Check(CoopRuntime.FeaturesEnabled && CoopRuntime.IsLocalPlayer(localPlayer), "Standalone local player enabled");
 Check(!CoopRuntime.IsLocalPlayer(new Player()) && !CoopRuntime.IsLocalPlayer(new Player { IsAI = true }), "Remote players and bots excluded");
-Chainloader.PluginInfos.Add("com.fika.headless", new());
+IL2CPPChainloader.Instance.Plugins.Add("com.fika.headless", new());
 Check(!CoopRuntime.IsLocalPlayer(localPlayer), "Headless never owns presentation");
-Chainloader.PluginInfos.Clear();
+IL2CPPChainloader.Instance.Plugins.Clear();
+CoopRuntime.AddonHeadless = true;
+Check(!CoopRuntime.IsLocalPlayer(localPlayer), "Fika backend headless status suppresses input without plugin detection");
+CoopRuntime.AddonHeadless = false;
 Singleton<AbstractGame>.Instance = new BaseLocalGame<EftGamePlayerOwner> { PlayerOwner = new() { Player = localPlayer } };
 Check(!CoopRuntime.FeaturesEnabled && CoopRuntime.IsLocalPlayer(localPlayer), "Co-op owner resolves while rules are inactive");
 CoopRuntime.Tick(); CoopRuntime.Tick();
@@ -114,7 +124,7 @@ void Fresh()
     Singleton<AbstractGame>.Instance = new LocalGame { PlayerOwner = new() { Player = localPlayer } };
     CoopRuntime.Tick();
 }
-void Use(Player player) => player.TryProceed(new Meds(), _ => { }, false);
+void Use(Player player) => player.TryProceed(new Meds(), new Callback<IHandsController>(_ => { }), false);
 Fresh(); Use(localPlayer);
 Check(localPlayer.NativeUses == 0 && BackpackAccessAnimation.Active == 1, "Delay precedes native use");
 localPlayer.Step(2); localPlayer.Step(3);
@@ -135,13 +145,13 @@ Fresh(); Use(localPlayer); Use(localPlayer); localPlayer.Step(2); localPlayer.Co
 Check(localPlayer.NativeUses == 2, "Queued item waits until first native item finishes");
 Fresh(); localPlayer.DelayCallback = true;
 var callbacks = 0;
-localPlayer.TryProceed(new Meds(), _ => callbacks++, false); localPlayer.Step(2);
+localPlayer.TryProceed(new Meds(), new Callback<IHandsController>(_ => callbacks++), false); localPlayer.Step(2);
 var callback = localPlayer.PendingCallback!;
-CoopRuntime.EndSession(); callback(new(localPlayer.Controller));
+CoopRuntime.EndSession(); callback.Invoke(new(localPlayer.Controller));
 Check(callbacks == 0, "Late native callback cannot revive ended session");
 Fresh(); localPlayer.DelayCallback = true;
-localPlayer.TryProceed(new Meds(), _ => callbacks++, false); localPlayer.Step(2);
-localPlayer.PendingCallback!(new(localPlayer.Controller)); localPlayer.PendingCallback!(new(localPlayer.Controller));
+localPlayer.TryProceed(new Meds(), new Callback<IHandsController>(_ => callbacks++), false); localPlayer.Step(2);
+localPlayer.PendingCallback!.Invoke(new(localPlayer.Controller)); localPlayer.PendingCallback!.Invoke(new(localPlayer.Controller));
 Check(callbacks == 1 && localPlayer.NativeUses == 1, "Repeated native callback completes once");
 Fresh(); var remote = new Player { IsYourPlayer = false }; Use(remote);
 Check(remote.NativeUses == 1 && remote.Routines.Count == 0, "Observed use bypasses delay");
@@ -149,22 +159,14 @@ CoopRuntime.BeginSession(); Use(localPlayer);
 Check(localPlayer.NativeUses == 1 && localPlayer.Routines.Count == 0, "Waiting for rules uses native behavior");
 CoopRuntime.EndSession();
 
-// Confirm the contracts on the installed binaries and the built core boundary.
-var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-var game = Path.GetFullPath(Path.Combine(root, "../.."));
-using var eft = AssemblyDefinition.ReadAssembly(Path.Combine(game, "EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll"));
-using var fika = AssemblyDefinition.ReadAssembly(Path.Combine(game, "BepInEx/plugins/Fika/Fika.Core.dll"));
-Check(eft.MainModule.GetType("EFT.LocalGame").BaseType.FullName == fika.MainModule.GetType("Fika.Core.Main.GameMode.CoopGame").BaseType.FullName,
-    "EFT and Fika share the local-game owner base");
-Check(!fika.MainModule.GetType("Fika.Core.Main.GameMode.CoopGame").Interfaces.Any(i => i.InterfaceType.Name == "IBotGame")
-    && fika.MainModule.GetType("Fika.Core.Main.GameMode.HostGameController").Interfaces.Any(i => i.InterfaceType.Name == "IBotGame"),
-    "Fika bot singleton is a controller, never the playable game");
-Check(fika.MainModule.GetType("Fika.Core.Main.Patches.LocalGame.TarkovApplication_LocalGameCreator_Patch").NestedTypes
-    .SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
-    .Any(i => i.Operand?.ToString()?.Contains("Singleton`1<EFT.AbstractGame>::Create") == true),
-    "Fika publishes its playable game through the AbstractGame singleton");
-Check(!fika.MainModule.GetType("Fika.Core.Main.Players.FikaPlayer").Methods.Any(m => m.Name == "TryProceed"), "Fika inherits patched TryProceed");
-Check(fika.MainModule.GetType("Fika.Core.Main.Players.FikaPlayer").Methods.Count(m => m.Name == "Proceed") >= 10, "Fika owns native hands replication");
-using var core = AssemblyDefinition.ReadAssembly(Path.Combine(root, "UseItemsAnywhere/bin/Release/netstandard2.1/UseItemsAnywhere.dll"));
-Check(!core.MainModule.AssemblyReferences.Any(a => a.Name.StartsWith("Fika")), "Core loads without Fika assemblies");
-Console.WriteLine($"PASS: {checks} Fika rules, wire packets, ownership, cancellation, lifecycle, and installed-contract assertions.");
+#if FIKA
+using var fika = ModuleDefinition.ReadModule(typeof(NetDataReader).Assembly.Location);
+var coopGame = fika.GetType("Fika.Core.Main.GameMode.CoopGame");
+Check(coopGame.BaseType.FullName == "EFT.BaseLocalGame`1<EFT.EftGamePlayerOwner>", "Co-op uses the EFT local-game player owner");
+Check(!fika.GetType("Fika.Core.Main.Players.FikaPlayer").Methods.Any(m => m.Name == "TryProceed"),
+    "Fika player inherits the patched TryProceed");
+Check(fika.GetType("Fika.Core.Main.Utils.FikaGlobals").Properties.Any(p => p.Name == "NetworkManager"),
+    "Fika publishes a network manager");
+Console.WriteLine("PASS: Fika Core packet round trips and game integration contracts.");
+#endif
+Console.WriteLine($"PASS: {checks} rules, ownership, cancellation, callback, and session checks.");

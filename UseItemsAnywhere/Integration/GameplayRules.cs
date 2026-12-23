@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using EFT.InventoryLogic;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 
 namespace UseItemsAnywhere.Integration;
 
@@ -12,17 +12,17 @@ public enum ItemCategory { Weapons, Melee, Grenades, Flares, Reload, Meds, FoodD
 // Wire/configuration boundary only. GameplayRules always takes a defensive copy.
 public sealed class GameplayRulesData
 {
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public Dictionary<ItemCategory, EquipmentSlot[]> Slots { get; set; } = new();
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public Dictionary<EquipmentSlot, float> Delays { get; set; } = new();
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public bool EnableDelays { get; set; }
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public float NestingDelay { get; set; }
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public bool CancelOnMovement { get; set; }
-    [JsonProperty(Required = Required.Always)]
+    [JsonRequired]
     public bool CancelOnDamage { get; set; }
 }
 

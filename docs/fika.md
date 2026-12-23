@@ -1,6 +1,6 @@
 # Fika compatibility
 
-Use Items Anywhere **2.1.6** has a separate optional **UseItemsAnywhereFika 1.0.0** addon, following Skills Extended's core/addon layout. This release targets SPT 4.1.x, EFT 40743, and Fika Core 2.4.3.
+Use Items Anywhere **3.0.0** targets SPT 5.0.0 and EFT 1.3.5.1 build 48982. The optional **UseItemsAnywhereFika 2.0.0** add-on targets Fika Core 3.0.0.
 
 ## Installation
 
@@ -13,38 +13,39 @@ Use Items Anywhere **2.1.6** has a separate optional **UseItemsAnywhereFika 1.0.
 
 The host captures one immutable rules snapshot when its raid network session is created. It supplies allowed item-category slots, delay enablement, each slot's delay, backpack nesting delay, and movement/damage cancellation. On a headless host, these values come from its own `BepInEx/config/com.cj.useFromAnywhere.cfg`.
 
-Clients apply the snapshot in memory; their saved settings are never overwritten. Gameplay changes made during a raid take effect next raid. Rejoining players receive that raid's existing snapshot. An extracted host retains the snapshot while it continues hosting other players. Network teardown discards it; a new raid captures fresh rules.
+Clients apply the snapshot in memory and keep their saved settings. Gameplay changes made during a raid take effect next raid. Rejoining players receive that raid's existing snapshot. An extracted host retains the snapshot while it continues hosting other players. Network teardown discards it. A new raid captures fresh rules.
 
 Shortcuts, favorites, wheel layout, queue interaction preference, timer appearance, and backpack presentation stay personal. Shared settings displayed in the local configuration editor remain personal values for standalone play or a future hosted raid, not the effective current host rules.
 
-Both wheels resolve Fika's local player. Only that player's item access receives a delay. Once it finishes, normal EFT/Fika controllers perform and replicate the action. The addon does not send duplicate consumption, inventory, reload, grenade, or device-control operations. Custom backpack props, hand animation, and search audio remain local; no custom third-person rummage replication is added.
+Both wheels resolve Fika's local player. Only that player's item access receives a delay. Once it finishes, normal EFT/Fika controllers perform and replicate the action. The addon does not send duplicate consumption, inventory, reload, grenade, or device-control operations. Custom backpack props, hand animation, and search audio remain local.
 
 ## Missing or incompatible addon
 
 While awaiting host rules, the mod uses native item access and disables both wheels, delays, and custom presentation. Requests retry once per second for up to 10 seconds after connection. Missing addons, incompatible core/protocol versions, invalid host rules, or lost connections disable features for that raid with a warning. Late replies cannot reactivate a failed session.
 
-All expanded inventory paths honor disabled mode, including container/payment/grenade getters and reload queries. Defensive filtering of invalid bot slots remains active. The addon synchronizes configuration for cooperating clients; it is not an anti-cheat system and does not prevent an unmodded client joining a host.
+Disabled mode leaves container, trader payment, grenade and reload selection to EFT. Bot reloads still filter out missing equipment slots.
 
 ## Build and packaging
 
-From the repository root:
+The default Debug and Release configurations build the standalone plugin. The `Release-Fika` configuration builds both ZIPs. Use the .NET 10 SDK or newer. The [SP-Tushonka feed](https://nuget.sp-tushonka.com/v3/index.json) in `nuget.config` supplies the client, Unity, BepInEx and SPT references.
 
 ```powershell
 dotnet build UseItemsAnywhere.sln -c Release -p:DeployOnBuild=false
-dotnet run --project tests/FikaIntegration/FikaIntegration.Tests.csproj -c Release
-dotnet run --project tests/InventorySlotQueries/InventorySlotQueries.Tests.csproj -c Release
-dotnet run --project tests/QuickUseCategorySlots/QuickUseCategorySlots.Tests.csproj -c Release
-dotnet run --project tests/BackpackHeldItemVisibility/BackpackHeldItemVisibility.Tests.csproj -c Release
-dotnet run --project tests/BackpackAccessMotion/BackpackAccessMotion.Tests.csproj -c Release
+dotnet build UseItemsAnywhere.sln -c Release-Fika -p:DeployOnBuild=false
+dotnet run --project tests/FikaIntegration -c Release
+dotnet run --project tests/InventorySlotQueries -c Release
+dotnet run --project tests/QuickUseCategorySlots -c Release
+dotnet run --project tests/BackpackHeldItemVisibility -c Release
+dotnet run --project tests/BackpackAccessMotion -c Release
 ```
 
-Packages are written to `artifacts/packages/Release/`. Set `PackageUseItemsAnywhere=false` to suppress packaging independently of deployment. Building `UseItemsAnywhere/UseItemsAnywhere.csproj` alone does not require Fika. Override `FikaAssemblyPath` for a separate compatible reference DLL.
+The add-on needs `Fika.Core.dll`. It checks `BepInEx/plugins/Fika/` under `TarkovDir`, then `artifacts/references/` in this repository. Pass `-p:FikaAssemblyPath=...` to use another path. The reference used for validation came from [Project Fika's 5.0 development branch at 53b92bb](https://github.com/project-fika/Fika-Plugin/tree/53b92bb4c51bfb67261f9a28a39b1cc430b4d90e).
 
-Deployment defaults to the normal installation two directories above this repository and `F:\SPT 4.1.x - Headless\`. Override `TarkovDir` and `TarkovHeadlessDir` as needed. The headless installation must already contain BepInEx; the addon only deploys where Fika is installed. `DeployOnBuild=false` disables all installation copies.
+Both ZIPs go to `artifacts/packages/Release/`. Set `PackageUseItemsAnywhere=false` to skip packaging. Builds deploy only to existing BepInEx installations. The normal installation defaults to two directories above this repository. Set `TarkovDir` to override it. Headless deployment requires an explicit `TarkovHeadlessDir`. The add-on only deploys where Fika is installed. Set `DeployOnBuild=false` to skip installation.
 
 ## Acceptance
 
-Offline tests exercise the production rules/session logic, real installed LiteNetLib packet serialization, delayed-use coroutines with simulated engine boundaries, and installed EFT/Fika method contracts. They do not prove live Unity rendering or network behavior.
+Offline tests exercise the production rules, session logic and delayed-use coroutines. With a Fika reference they also exercise Fika's LiteNetLib packet reader and writer and check the co-op player and network manager types. Without that reference the transport checks report a skip.
 
 Manually verify standalone, ordinary host/joiner, and headless raids:
 

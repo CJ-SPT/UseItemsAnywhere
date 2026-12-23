@@ -7,7 +7,7 @@ using EFT;
 using EFT.Ballistics;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UseItemsAnywhere.ItemUseDelayTimer;
 using UseItemsAnywhere.BackpackAccess;
@@ -83,23 +83,23 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
     internal static bool IsQueuedForAccess(Player player, Item item)
     {
         return WaitingForCurrentUse.TryGetValue(player, out var waitingAccess)
-                && (ReferenceEquals(waitingAccess.CurrentItem, item)
+                && (Equals(waitingAccess.CurrentItem, item)
                     || waitingAccess.Next is { } waitingNext
-                    && ReferenceEquals(waitingNext.Item, item))
+                    && Equals(waitingNext.Item, item))
             || PendingPlayers.TryGetValue(player, out var pendingAccess)
-                && (ReferenceEquals(pendingAccess.Item, item)
+                && (Equals(pendingAccess.Item, item)
                     || pendingAccess.FollowUp is { } followUp
-                    && ReferenceEquals(followUp.Item, item));
+                    && Equals(followUp.Item, item));
     }
 
     internal static bool IsNextQueuedItem(Player player, Item item)
     {
         return WaitingForCurrentUse.TryGetValue(player, out var waitingAccess)
                 && waitingAccess.Next is { } waitingNext
-                && ReferenceEquals(waitingNext.Item, item)
+                && Equals(waitingNext.Item, item)
             || PendingPlayers.TryGetValue(player, out var pendingAccess)
                 && pendingAccess.FollowUp is { } followUp
-                && ReferenceEquals(followUp.Item, item);
+                && Equals(followUp.Item, item);
     }
 
     internal static bool TryGetQueueState(Player player, out AccessQueueState queueState)
@@ -165,7 +165,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
         var request = CreateRequest(player, item, completeCallback, scheduled);
         if (PendingPlayers.TryGetValue(player, out var pendingAccess))
         {
-            if (ReferenceEquals(pendingAccess.Item, item))
+            if (Equals(pendingAccess.Item, item))
             {
                 return false;
             }
@@ -177,7 +177,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
         }
 
         if (WaitingForCurrentUse.TryGetValue(player, out var waitingAccess)
-            && !ReferenceEquals(waitingAccess.CurrentItem, item))
+            && !Equals(waitingAccess.CurrentItem, item))
         {
             waitingAccess.Next = request.AfterCurrentItemIsUsed();
             Plugin.DelayTimer?.SetQueuedItem(player, item);
@@ -198,7 +198,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
             .AfterCurrentItemIsUsed();
         if (PendingPlayers.TryGetValue(player, out var pendingAccess))
         {
-            if (ReferenceEquals(pendingAccess.Item, item))
+            if (Equals(pendingAccess.Item, item))
             {
                 return false;
             }
@@ -209,7 +209,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
         }
 
         if (WaitingForCurrentUse.TryGetValue(player, out var waitingAccess)
-            && !ReferenceEquals(waitingAccess.CurrentItem, item))
+            && !Equals(waitingAccess.CurrentItem, item))
         {
             waitingAccess.Next = request;
             Plugin.DelayTimer?.SetQueuedItem(player, item);
@@ -252,7 +252,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
 
         if (WaitingForCurrentUse.TryGetValue(__instance, out var waitingAccess))
         {
-            if (ReferenceEquals(waitingAccess.CurrentItem, item))
+            if (Equals(waitingAccess.CurrentItem, item))
             {
                 return false;
             }
@@ -419,7 +419,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
                 pendingAccess.FollowUp = null;
                 var waitingAccess = new WaitingAccess(request.Item, queuedFollowUp);
                 WaitingForCurrentUse[player] = waitingAccess;
-                completeCallback = result =>
+                completeCallback = new Action<Result<IHandsController>>(result =>
                 {
                     if (generation != _generation) return;
                     request.CompleteCallback?.Invoke(result);
@@ -436,7 +436,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
                     }
 
                     var restorePreviousItem = quickUseItem.GetOnUsedCallback();
-                    quickUseItem.SetOnUsedCallback(useResult =>
+                    quickUseItem.SetOnUsedCallback(new Action<Result<IQuickUseItem>>(useResult =>
                     {
                         if (generation != _generation) return;
                         restorePreviousItem?.Invoke(useResult);
@@ -452,19 +452,19 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
                         {
                             StartFollowUp(player, next);
                         }
-                    });
+                    }));
                     Plugin.DelayTimer?.ShowWaitingForCurrentUse(
                         player,
                         request.Item,
                         waitingAccess.Next?.Item);
-                };
+                });
             }
 
             var resultPresentation = presentation;
             var resultCallback = completeCallback;
             var resultBackpackAnimation = backpackAnimation;
             var callbackConsumed = false;
-            completeCallback = result =>
+            completeCallback = new Action<Result<IHandsController>>(result =>
             {
                 if (callbackConsumed) return;
                 callbackConsumed = true;
@@ -473,7 +473,7 @@ internal sealed class ItemAccessDelayPatch : ModulePatch
                 if (generation != _generation) return;
                 resultPresentation?.Finish(result.Succeed);
                 resultCallback?.Invoke(result);
-            };
+            });
 
             // End the temporary looting presentation and hand contact before
             // asking Tarkov to create the real item-use controller.

@@ -42,7 +42,7 @@ internal sealed class ItemUseDelayTimerController
 
     internal void SetQueuedItem(Player player, Item? queuedItem)
     {
-        if (_view.IsVisible && ReferenceEquals(_player, player))
+        if (_view.IsVisible && Equals(_player, player))
         {
             _view.SetQueuedItem(queuedItem);
         }
@@ -66,7 +66,7 @@ internal sealed class ItemUseDelayTimerController
 
     internal void EndWaitingForCurrentUse(Player player)
     {
-        if (_activePresentationId == 0 && ReferenceEquals(_player, player))
+        if (_activePresentationId == 0 && Equals(_player, player))
         {
             HideImmediately();
         }

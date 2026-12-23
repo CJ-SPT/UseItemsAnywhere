@@ -19,7 +19,7 @@ namespace UnityEngine
         public GameObject gameObject = null!;
     }
 
-    public class MonoBehaviour : Component { }
+    public class MonoBehaviour : Component { public MonoBehaviour(IntPtr pointer) { } }
 
     public class Renderer : Component
     {
@@ -34,7 +34,9 @@ namespace UnityEngine
         public readonly List<GameObject> Children = new();
         public T AddComponent<T>() where T : Component
         {
-            var component = (T)Activator.CreateInstance(typeof(T), nonPublic: true)!;
+            var component = (T)(typeof(T).IsSubclassOf(typeof(MonoBehaviour))
+                ? Activator.CreateInstance(typeof(T), IntPtr.Zero)!
+                : Activator.CreateInstance(typeof(T))!);
             component.gameObject = this;
             _components.Add(component);
             return component;

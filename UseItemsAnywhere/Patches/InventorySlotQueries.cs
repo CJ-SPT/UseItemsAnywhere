@@ -1,56 +1,41 @@
-using System;
 using System.Collections.Generic;
 using EFT.InventoryLogic;
-using UseItemsAnywhere.Integration;
+using Native = Il2CppSystem.Collections.Generic;
 
 namespace UseItemsAnywhere.Patches;
 
 internal static class InventorySlotQueries
 {
-    internal static IEnumerable<TItem> ReloadItems<TItem>(InventoryController controller, Predicate<TItem>? predicate)
-        where TItem : Item
-    {
-        var items = new List<TItem>();
-        CollectReloadItems(controller, items, predicate);
-        return items;
-    }
-
-    internal static void CollectReloadItems<TItem>(InventoryController controller, IList<TItem> items, Predicate<TItem>? predicate)
-        where TItem : Item => Collect(controller, CoopRuntime.FeaturesEnabled ? Configuration.ActiveRules.Slots(ItemCategory.Reload) : Inventory.FastAccessSlots, items, predicate);
-
-    internal static void CollectGrenades<TItem>(InventoryController controller, IList<TItem> items, Predicate<TItem>? predicate)
-        where TItem : Item => Collect(controller, CoopRuntime.FeaturesEnabled ? Configuration.ActiveRules.Slots(ItemCategory.Grenades) : Inventory.FastAccessSlots, items, predicate);
-
-    internal static void CollectNativeItems<TItem>(InventoryController controller, IList<TItem> items, Predicate<TItem>? predicate)
-        where TItem : Item => Collect(controller, Inventory.FastAccessSlots, items, predicate);
-
-    private static void Collect<TItem>(InventoryController controller, IEnumerable<EquipmentSlot> requestedSlots,
-        IList<TItem> items, Predicate<TItem>? predicate) where TItem : Item
-    {
-        var equipment = controller.Inventory.Equipment;
-        // GetSlot indexes this cache directly. Bots/modded equipment can have a shorter
-        // cache or an unpopulated slot even when the enum value exists on the player.
-        var slots = SelectExistingSlots(requestedSlots, equipment._cachedSlots);
-        controller.GetAcceptableItemsNonAlloc(slots, items, predicate, null);
-    }
-
     internal static Slot? ExistingSlot(InventoryEquipment equipment, EquipmentSlot slot)
     {
+        var cache = equipment._cachedSlots;
         var index = (int)slot;
-        return index >= 0 && index < equipment._cachedSlots.Length ? equipment._cachedSlots[index] : null;
+        return cache != null && index >= 0 && index < cache.Length ? cache[index] : null;
     }
 
-    internal static EquipmentSlot[] SelectExistingSlots(IEnumerable<EquipmentSlot> requestedSlots, Slot[] cachedSlots)
+    // Bots and modded equipment can have shorter caches or unpopulated slots.
+    internal static EquipmentSlot[] SelectExistingSlots(IEnumerable<EquipmentSlot> requestedSlots,
+        IReadOnlyList<Slot>? cachedSlots)
     {
+        if (cachedSlots == null) return [];
         var result = new List<EquipmentSlot>();
         foreach (var slot in requestedSlots)
         {
             var index = (int)slot;
-            if (index >= 0 && index < cachedSlots.Length && cachedSlots[index] != null && !result.Contains(slot))
-            {
+            if (index >= 0 && index < cachedSlots.Count && cachedSlots[index] != null && !result.Contains(slot))
                 result.Add(slot);
-            }
         }
         return result.ToArray();
+    }
+
+    internal static Native.List<Slot> GetSlots(InventoryEquipment equipment, IEnumerable<EquipmentSlot> slots)
+    {
+        var result = new Native.List<Slot>();
+        foreach (var slot in slots)
+        {
+            var existing = ExistingSlot(equipment, slot);
+            if (existing != null && !result.Contains(existing)) result.Add(existing);
+        }
+        return result;
     }
 }

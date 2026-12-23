@@ -9,7 +9,7 @@ namespace UseItemsAnywhere.BackpackAccess;
 ///     or the player's separate hand meshes. Lives on the pooled item so that
 ///     disabling/returning that item always restores its renderer state.
 /// </summary>
-internal sealed class BackpackHeldItemVisibility : MonoBehaviour
+internal sealed class BackpackHeldItemVisibility(IntPtr pointer) : MonoBehaviour(pointer)
 {
     private Player? _player;
     private object? _controller;
@@ -101,7 +101,7 @@ internal sealed class BackpackHeldItemVisibility : MonoBehaviour
             return;
         }
 
-        if (!_player || !ReferenceEquals(_player!.HandsController, _controller)
+        if (!_player || !Equals(_player!.HandsController, _controller)
             || _player.HealthController?.IsAlive == false || Time.unscaledTime >= _handoffDeadline)
         {
             Restore();

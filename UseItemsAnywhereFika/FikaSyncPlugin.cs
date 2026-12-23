@@ -1,6 +1,7 @@
 using System;
 using BepInEx;
-using Comfort.Common;
+using BepInEx.Unity.IL2CPP;
+using Fika.Core.Main.Utils;
 using Fika.Core.Modding;
 using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
@@ -11,12 +12,13 @@ using UseItemsAnywhere.Integration;
 
 namespace UseItemsAnywhereFika;
 
-[BepInPlugin("com.cj.UseItemsAnywhereFika", "Use Items Anywhere Fika", "1.0.0")]
+[BepInPlugin("com.cj.UseItemsAnywhereFika", "Use Items Anywhere Fika", "2.0.0")]
 [BepInDependency(Plugin.PluginGuid, Plugin.PluginVersion)]
-[BepInDependency("com.fika.core", "2.4.3")]
+[BepInDependency("com.fika.core", "3.0.0")]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-public sealed class FikaSyncPlugin : BaseUnityPlugin
+public sealed class FikaSyncPlugin : BasePlugin
 {
+    private IFikaNetworkManager? _manager;
     private FikaServer? _server;
     private FikaClient? _client;
     private GameplayRules? _hostRules;
@@ -24,16 +26,18 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
     private bool _ended;
     private float _nextRequest;
 
-    private void Awake()
+    public override void Load()
     {
+        AddComponent<FikaDriver>().Owner = this;
         CoopRuntime.AddonPresent = true;
+        CoopRuntime.AddonHeadless = FikaBackendUtils.IsHeadless;
         FikaEventDispatcher.SubscribeEvent<FikaNetworkManagerCreatedEvent>(OnManagerCreated);
         FikaEventDispatcher.SubscribeEvent<FikaNetworkManagerDestroyedEvent>(OnManagerDestroyed);
         FikaEventDispatcher.SubscribeEvent<FikaGameCreatedEvent>(OnGameCreated);
         FikaEventDispatcher.SubscribeEvent<FikaGameEndedEvent>(OnGameEnded);
         FikaEventDispatcher.SubscribeEvent<PeerConnectedEvent>(OnPeerConnected);
         FikaEventDispatcher.SubscribeEvent<PeerDisconnectedEvent>(OnPeerDisconnected);
-        if (Singleton<IFikaNetworkManager>.Instance is { } manager) Connect(manager);
+        if (FikaGlobals.NetworkManager is { } manager) Connect(manager);
     }
 
     private void OnManagerCreated(FikaNetworkManagerCreatedEvent e) => Connect(e.Manager);
@@ -41,16 +45,18 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
     private void Connect(IFikaNetworkManager manager)
     {
         Detach();
+        _manager = manager;
         _server = manager as FikaServer;
         _client = manager as FikaClient;
-        _server?.RegisterPacket<RulesRequestPacket, NetPeer>(ReceiveRequest);
-        _client?.RegisterPacket<RulesReplyPacket>(ReceiveReply);
+        manager.RegisterPacket<RulesRequestPacket, NetPeer>(ReceiveRequest);
+        manager.RegisterPacket<RulesReplyPacket>(ReceiveReply);
         _connected = _client?.ServerConnection != null;
         BeginRaid();
     }
 
     private void BeginRaid()
     {
+        CoopRuntime.AddonHeadless = FikaBackendUtils.IsHeadless;
         _ended = false;
         _hostRules = null;
         _nextRequest = 0;
@@ -61,7 +67,7 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
             {
                 _hostRules = CoopRuntime.CaptureLocalRules();
                 CoopRuntime.Session.Apply(CoopRuntime.Session.RequestId, _hostRules);
-                Logger.LogInfo("Captured host item-access rules for this raid.");
+                Log.LogInfo("Captured host item-access rules for this raid.");
             }
             catch (Exception e)
             {
@@ -87,24 +93,24 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
 
     private void OnManagerDestroyed(FikaNetworkManagerDestroyedEvent e)
     {
-        if (!ReferenceEquals(e.Manager, _server) && !ReferenceEquals(e.Manager, _client)) return;
+        if (!Equals(e.Manager, _manager)) return;
         Detach();
         CoopRuntime.EndSession();
     }
 
     private void OnPeerConnected(PeerConnectedEvent e)
     {
-        if (ReferenceEquals(e.NetworkManager, _client)) _connected = true;
+        if (Equals(e.NetworkManager, _client)) _connected = true;
     }
 
     private void OnPeerDisconnected(PeerDisconnectedEvent e)
     {
-        if (_client == null) return;
+        if (_client == null || !Equals(e.NetworkManager, _client)) return;
         _connected = false;
         CoopRuntime.Disable("Connection to the host was lost. Mod features are disabled for this raid.");
     }
 
-    private void Update()
+    internal void Update()
     {
         if (_ended || _client == null || !_connected || CoopRuntime.Session.Status != RuleSessionStatus.Waiting) return;
         var now = Time.realtimeSinceStartup;
@@ -140,11 +146,11 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
 
     private void ReceiveReply(RulesReplyPacket reply)
     {
-        if (CoopRuntime.Session.Status != RuleSessionStatus.Waiting || reply.RequestId != CoopRuntime.Session.RequestId) return;
+        if (_client == null || CoopRuntime.Session.Status != RuleSessionStatus.Waiting || reply.RequestId != CoopRuntime.Session.RequestId) return;
         try
         {
             var rules = RulesCodec.DecodeReply(reply);
-            if (CoopRuntime.Session.Apply(reply.RequestId, rules)) Logger.LogInfo("Applied host item-access rules for this raid; personal configuration is unchanged.");
+            if (CoopRuntime.Session.Apply(reply.RequestId, rules)) Log.LogInfo("Applied host item-access rules for this raid; personal configuration is unchanged.");
         }
         catch (Exception e)
         {
@@ -154,8 +160,9 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
 
     private void Detach()
     {
-        _server?.UnregisterPacket<RulesRequestPacket>();
-        _client?.UnregisterPacket<RulesReplyPacket>();
+        _manager?.UnregisterPacket<RulesRequestPacket>();
+        _manager?.UnregisterPacket<RulesReplyPacket>();
+        _manager = null;
         _server = null;
         _client = null;
         _hostRules = null;
@@ -163,7 +170,7 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
         _ended = true;
     }
 
-    private void OnDestroy()
+    internal void OnDestroy()
     {
         FikaEventDispatcher.UnsubscribeEvent<FikaNetworkManagerCreatedEvent>(OnManagerCreated);
         FikaEventDispatcher.UnsubscribeEvent<FikaNetworkManagerDestroyedEvent>(OnManagerDestroyed);
@@ -174,5 +181,14 @@ public sealed class FikaSyncPlugin : BaseUnityPlugin
         Detach();
         CoopRuntime.EndSession();
         CoopRuntime.AddonPresent = false;
+        CoopRuntime.AddonHeadless = false;
     }
+}
+
+public sealed class FikaDriver(IntPtr pointer) : MonoBehaviour(pointer)
+{
+    internal FikaSyncPlugin? Owner;
+
+    private void Update() => Owner?.Update();
+    private void OnDestroy() => Owner?.OnDestroy();
 }

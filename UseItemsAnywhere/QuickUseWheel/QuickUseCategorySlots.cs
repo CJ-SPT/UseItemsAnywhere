@@ -14,7 +14,7 @@ internal sealed class QuickUseCategorySlots<T>
 
     internal void SetContext(object? raid, object? player)
     {
-        if (ReferenceEquals(_raid, raid) && ReferenceEquals(_player, player))
+        if (Equals(_raid, raid) && Equals(_player, player))
         {
             return;
         }

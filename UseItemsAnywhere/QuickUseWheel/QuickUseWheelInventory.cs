@@ -4,6 +4,7 @@ using EFT;
 using EFT.InventoryLogic;
 using UnityEngine;
 using UseItemsAnywhere.Patches;
+using UseItemsAnywhere.Extensions;
 using UseItemsAnywhere.UI;
 using UseItemsAnywhere.Integration;
 
@@ -404,7 +405,7 @@ internal sealed class QuickUseWheelInventory
         if (!Populate(player)) return null;
         foreach (var candidate in _categoryCandidates)
         {
-            if (ReferenceEquals(candidate.Value.Item, displayedItem) && candidate.Matches(category))
+            if (Equals(candidate.Value.Item, displayedItem) && candidate.Matches(category))
             {
                 return IsItemStillUsable(player, displayedItem) ? displayedItem : null;
             }
@@ -558,7 +559,7 @@ internal sealed class QuickUseWheelInventory
 
         foreach (var ownedItem in inventory.AllRealPlayerItems)
         {
-            if (ReferenceEquals(ownedItem, item))
+            if (Equals(ownedItem, item))
             {
                 return true;
             }

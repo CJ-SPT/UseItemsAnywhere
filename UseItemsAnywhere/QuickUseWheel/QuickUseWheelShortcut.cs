@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using UnityEngine;
 
 namespace UseItemsAnywhere.QuickUseWheel;

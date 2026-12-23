@@ -1,5 +1,5 @@
 using System;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 
@@ -10,9 +10,11 @@ public static class CoopRuntime
 {
     public static RuleSession Session { get; } = new();
     public static bool AddonPresent { get; set; }
-    public static bool IsHeadless => Chainloader.PluginInfos.ContainsKey("com.fika.headless");
-    private static bool IsCoopGame => Singleton<AbstractGame>.Instance is BaseLocalGame<EftGamePlayerOwner>
-        && Singleton<AbstractGame>.Instance is not LocalGame;
+    public static bool AddonHeadless { get; set; }
+    public static bool IsHeadless => AddonHeadless || IL2CPPChainloader.Instance.Plugins.ContainsKey("com.fika.headless");
+    internal static BaseLocalGame<EftGamePlayerOwner>? LocalGameOwner =>
+        Singleton<AbstractGame>.Instance?.TryCast<BaseLocalGame<EftGamePlayerOwner>>();
+    private static bool IsCoopGame => LocalGameOwner is { } game && game.TryCast<LocalGame>() == null;
     private static bool _warned;
     private static bool _missingAddonRaid;
     private static Player? _lastPlayer;
@@ -27,8 +29,8 @@ public static class CoopRuntime
 
     public static bool IsLocalPlayer(Player? player) => !IsHeadless && player != null && player
         && !player.IsAI && player.IsYourPlayer
-        && Singleton<AbstractGame>.Instance is BaseLocalGame<EftGamePlayerOwner> game
-        && game.PlayerOwner && ReferenceEquals(game.PlayerOwner.Player, player)
+        && LocalGameOwner is { } game
+        && game.PlayerOwner && game.PlayerOwner.Player == player
         && player.HealthController?.IsAlive == true;
 
     public static void BeginSession()
@@ -66,9 +68,9 @@ public static class CoopRuntime
             EndSession();
         }
 
-        var player = (Singleton<AbstractGame>.Instance as BaseLocalGame<EftGamePlayerOwner>)?.PlayerOwner?.Player;
+        var player = LocalGameOwner?.PlayerOwner?.Player;
         if (!IsLocalPlayer(player)) player = null;
-        if (!ReferenceEquals(player, _lastPlayer))
+        if (!Equals(player, _lastPlayer))
         {
             Cleanup?.Invoke();
             _lastPlayer = player;

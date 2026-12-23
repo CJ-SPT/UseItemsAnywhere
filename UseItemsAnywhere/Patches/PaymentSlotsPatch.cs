@@ -1,37 +1,36 @@
-using System.Linq;
-using System.Collections.Generic;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Integration;
+using Native = Il2CppSystem.Collections.Generic;
 
 namespace UseItemsAnywhere.Patches;
 
-public class PaymentSlotsPatch : ModulePatch
+// Build 48982 inlines PaymentSlots at its only call site. Keep the temporary
+// payment cache local to this purchase, including nested calls and failures.
+internal sealed class PaymentSlotsPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod()
-    {
-        return AccessTools.PropertyGetter(
-            typeof(InventoryEquipment),
-            nameof(InventoryEquipment.PaymentSlots)
-        );
-    }
+    protected override MethodBase GetTargetMethod() =>
+        AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.PurchaseTraderService));
+
+    internal sealed record PaymentState(InventoryEquipment Equipment, Native.IReadOnlyList<Slot>? Previous);
 
     [PatchPrefix]
-    public static bool PatchPrefix(InventoryEquipment __instance, ref IReadOnlyList<Slot> __result)
+    internal static void Prefix(InventoryController inventoryController, out PaymentState? __state)
     {
-        if (!CoopRuntime.FeaturesEnabled) return true;
+        __state = null;
+        if (!CoopRuntime.FeaturesEnabled || inventoryController?.Inventory?.Equipment is not { } equipment) return;
 
-        __result = new Slot?[]
-        {
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.Backpack),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.TacticalVest),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.Pockets),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.SecuredContainer),
-            InventorySlotQueries.ExistingSlot(__instance, EquipmentSlot.ArmBand),
-        }.OfType<Slot>().ToArray();
+        __state = new PaymentState(equipment, equipment._paymentSlots);
+        equipment._paymentSlots = InventorySlotQueries.GetSlots(equipment,
+            [EquipmentSlot.Backpack, EquipmentSlot.TacticalVest, EquipmentSlot.Pockets,
+                EquipmentSlot.SecuredContainer, EquipmentSlot.ArmBand]);
+    }
 
-        return false;
+    [PatchFinalizer]
+    internal static void Restore(PaymentState? __state)
+    {
+        if (__state != null) __state.Equipment._paymentSlots = __state.Previous;
     }
 }

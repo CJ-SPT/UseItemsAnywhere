@@ -1,5 +1,4 @@
-﻿using BepInEx;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using System;
@@ -19,18 +18,17 @@ namespace DrakiaXYZ.VersionChecker
         /// Optionally add a fake setting to the F12 menu if Config is passed in
         /// </summary>
         /// <param value="Logger">The ManualLogSource to output an error to</param>
-        /// <param value="Info">The PluginInfo object for the plugin, used to get the plugin value and version</param>
         /// <param value="Config">A BepinEx ConfigFile object, if provided, a custom message will be added to the F12 menu</param>
         /// <returns></returns>
-        public static bool CheckEftVersion(ManualLogSource Logger, PluginInfo Info, ConfigFile Config = null)
+        public static bool CheckEftVersion(ManualLogSource Logger, ConfigFile? Config = null)
         {
             int currentVersion = FileVersionInfo.GetVersionInfo(BepInEx.Paths.ExecutablePath).FilePrivatePart;
             int buildVersion = Plugin.TarkovVersion;
             if (currentVersion != buildVersion)
             {
-                string errorMessage = $"ERROR: This version of R.A.T. - Radial Access Toolkit was built for Tarkov {buildVersion}, but you are running {currentVersion}. Please download the correct plugin version.";
+                string errorMessage = $"ERROR: This version of Use Items Anywhere was built for Tarkov {buildVersion}, but you are running {currentVersion}. Please download the correct plugin version.";
                 Logger.LogError(errorMessage);
-                Chainloader.DependencyErrors.Add(errorMessage);
+                IL2CPPChainloader.Instance.DependencyErrors.Add(errorMessage);
 
                 if (Config != null)
                 {
@@ -79,21 +77,21 @@ namespace DrakiaXYZ.VersionChecker
         internal sealed class ConfigurationManagerAttributes
         {
             public bool? ShowRangeAsPercent;
-            public System.Action<BepInEx.Configuration.ConfigEntryBase> CustomDrawer;
-            public CustomHotkeyDrawerFunc CustomHotkeyDrawer;
+            public System.Action<BepInEx.Configuration.ConfigEntryBase>? CustomDrawer;
+            public CustomHotkeyDrawerFunc? CustomHotkeyDrawer;
             public delegate void CustomHotkeyDrawerFunc(BepInEx.Configuration.ConfigEntryBase setting, ref bool isCurrentlyAcceptingInput);
             public bool? Browsable;
-            public string Category;
-            public object DefaultValue;
+            public string? Category;
+            public object? DefaultValue;
             public bool? HideDefaultButton;
             public bool? HideSettingName;
-            public string Description;
-            public string DispName;
+            public string? Description;
+            public string? DispName;
             public int? Order;
             public bool? ReadOnly;
             public bool? IsAdvanced;
-            public System.Func<object, string> ObjToStr;
-            public System.Func<string, object> StrToObj;
+            public System.Func<object, string>? ObjToStr;
+            public System.Func<string, object>? StrToObj;
         }
     }
 }

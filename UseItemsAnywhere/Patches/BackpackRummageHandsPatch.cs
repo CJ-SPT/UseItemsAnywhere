@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.BackpackAccess;
 
 namespace UseItemsAnywhere.Patches;
@@ -16,11 +16,11 @@ internal sealed class BackpackRummageHandsPatch : ModulePatch
         AccessTools.Method(typeof(Player), nameof(Player.VisualPass));
 
     [PatchPostfix]
-    private static void PatchPostfix(Player __instance, bool ____bodyupdated)
+    private static void PatchPostfix(Player __instance)
     {
         // VisualPass also runs on frames that reuse the last body pose. Do not
         // compound our wrist/elbow offsets when native IK has not refreshed it.
-        if (____bodyupdated && !__instance.UsedSimplifiedSkeleton
+        if (__instance._bodyupdated && !__instance.UsedSimplifiedSkeleton
             && (__instance.EnabledAnimators & Player.EAnimatorMask.IK) != 0)
         {
             BackpackRummageHands.ApplyActive(__instance);

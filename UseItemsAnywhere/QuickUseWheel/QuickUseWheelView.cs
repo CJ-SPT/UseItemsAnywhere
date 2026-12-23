@@ -107,8 +107,12 @@ internal sealed class QuickUseWheelView
         {
             var view = _views[index];
             var wheelItem = items[pageStartIndex + index];
+            // The native fill starts at twelve o'clock and runs clockwise.
+            // RectTransform rotations are counterclockwise, so offset by half a
+            // segment to center the first slice above the cancel button.
+            view.Segment.fillAmount = visibleSegmentDegrees / 360f;
+            view.Segment.rectTransform.localRotation = Quaternion.Euler(0f, 0f, visibleSegmentDegrees * 0.5f - index * slice);
             view.Segment.gameObject.SetActive(true);
-            view.Segment.Configure(index * slice, visibleSegmentDegrees);
 
             var angle = index * slice * Mathf.Deg2Rad;
             var radialDirection = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
@@ -284,7 +288,14 @@ internal sealed class QuickUseWheelView
         {
             var segmentRoot = UnityEngine.Object.Instantiate(_segmentTemplate!, _segmentTemplate!.parent);
             segmentRoot.name = $"Segment_{_views.Count}";
-            var segment = segmentRoot.gameObject.AddComponent<QuickUseWheelSegmentGraphic>();
+            // Use the prefab's circle and native UGUI mesh generation. Calling
+            // VertexHelper from an injected OnPopulateMesh override faults on IL2CPP.
+            var segment = segmentRoot.gameObject.AddComponent<Image>();
+            segment.sprite = _centerBorder!.sprite;
+            segment.type = Image.Type.Filled;
+            segment.fillMethod = Image.FillMethod.Radial360;
+            segment.fillOrigin = (int)Image.Origin360.Top;
+            segment.fillClockwise = true;
             segment.raycastTarget = false;
             segment.color = NormalSegmentColor;
             var itemRoot = UnityEngine.Object.Instantiate(_itemTemplate!, _itemTemplate!.parent);
@@ -302,7 +313,7 @@ internal sealed class QuickUseWheelView
     }
 
     private sealed class SegmentView(
-        QuickUseWheelSegmentGraphic segment,
+        Image segment,
         RectTransform itemRoot,
         Image iconFrame,
         Image icon,
@@ -311,7 +322,7 @@ internal sealed class QuickUseWheelView
         TMP_Text source,
         RectTransform favoriteBadge)
     {
-        internal QuickUseWheelSegmentGraphic Segment { get; } = segment;
+        internal Image Segment { get; } = segment;
         internal RectTransform ItemRoot { get; } = itemRoot;
         internal Image IconFrame { get; } = iconFrame;
         internal Image Icon { get; } = icon;

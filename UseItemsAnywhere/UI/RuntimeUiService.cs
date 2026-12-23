@@ -58,7 +58,7 @@ internal sealed class RuntimeUiService
                 return null;
             }
 
-            var prefab = bundle.LoadAsset<GameObject>(prefabPath);
+            var prefab = bundle.LoadAsset(prefabPath, typeof(GameObject))?.TryCast<GameObject>();
             if (!prefab)
             {
                 _logger.LogError($"{displayName} prefab was not found in {bundlePath}");
@@ -66,11 +66,11 @@ internal sealed class RuntimeUiService
                 return null;
             }
 
-            root = UnityEngine.Object.Instantiate(prefab, _persistentParent, false);
+            root = UnityEngine.Object.Instantiate(prefab!, _persistentParent, false);
             root.name = instanceName;
             var document = new RuntimeUiDocument(bundle, root, _font);
             bindPrefab(document);
-            document.Prepare();
+            document.Hide();
             return document;
         }
         catch (Exception exception)
@@ -87,7 +87,7 @@ internal sealed class RuntimeUiService
 
     internal void SetItemCachePlayer(Player player)
     {
-        if (ReferenceEquals(_itemCachePlayer, player))
+        if (Equals(_itemCachePlayer, player))
         {
             return;
         }
@@ -181,6 +181,5 @@ internal sealed class RuntimeUiService
     {
         _itemIcons.Clear();
         _itemCachePlayer = null;
-        _font.Destroy();
     }
 }

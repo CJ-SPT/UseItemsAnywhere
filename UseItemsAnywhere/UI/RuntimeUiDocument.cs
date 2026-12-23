@@ -19,12 +19,6 @@ internal sealed class RuntimeUiDocument
 
     internal bool IsAvailable => Root;
 
-    internal void Prepare()
-    {
-        Root.SetActive(false);
-        _font.TryAssign(Root);
-    }
-
     internal void Show()
     {
         if (!Root)
@@ -32,7 +26,7 @@ internal sealed class RuntimeUiDocument
             return;
         }
 
-        _font.TryAssign(Root);
+        _font.Assign(Root);
         Root.SetActive(true);
     }
 

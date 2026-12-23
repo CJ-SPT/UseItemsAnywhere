@@ -1,9 +1,10 @@
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppSystem.Collections.Generic;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using UseItemsAnywhere.Integration;
 
 namespace UseItemsAnywhere.Patches;
@@ -26,20 +27,20 @@ internal class GetThrowablePriorityGrenadesListPatch : ModulePatch
     {
         if (!CoopRuntime.FeaturesEnabled) return true;
 
-        var list = Configuration.ActiveRules.Slots(ItemCategory.Grenades)
+        var containers = Configuration.ActiveRules.Slots(ItemCategory.Grenades)
             .Select(slot => InventorySlotQueries.ExistingSlot(inventoryController.Inventory.Equipment, slot)?.ContainedItem)
             .OfType<CompoundItem>()
             .Distinct()
-            .ToList();
+            .ToIl2CppList();
 
-        var list2 = list.GetTopLevelItems()
+        var grenades = containers.GetTopLevelItems()
             .OfType<ThrowWeap>()
             .Where(inventoryController.Examined)
             .ToList();
 
-        list2.Sort(InventoryExtension.CG_Class2411.CG_Class2411.method_3);
+        grenades.Sort(InventoryExtension.__c.__9._GetThrowablePriorityGrenadesList_b__29_0);
 
-        __result = list2;
+        __result = grenades.ToIl2CppList();
         return false;
     }
 }

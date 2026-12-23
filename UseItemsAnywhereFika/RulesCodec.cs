@@ -1,5 +1,6 @@
 using System;
-using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using UseItemsAnywhere;
 using UseItemsAnywhere.Integration;
 
@@ -9,14 +10,13 @@ public static class RulesCodec
 {
     public const int ProtocolVersion = 1;
     public const int MaximumJsonLength = 16384;
-    private static readonly JsonSerializerSettings Settings = new()
+    private static readonly JsonSerializerOptions Settings = new()
     {
-        TypeNameHandling = TypeNameHandling.None,
-        MissingMemberHandling = MissingMemberHandling.Error,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         MaxDepth = 8,
     };
 
-    public static string Serialize(GameplayRules rules) => JsonConvert.SerializeObject(rules.ToData(), Settings);
+    public static string Serialize(GameplayRules rules) => JsonSerializer.Serialize(rules.ToData(), Settings);
 
     public static GameplayRules DecodeReply(RulesReplyPacket reply)
     {
@@ -30,7 +30,7 @@ public static class RulesCodec
     {
         if (string.IsNullOrEmpty(json) || json.Length > MaximumJsonLength)
             throw new ArgumentException("Invalid rules payload size.");
-        var data = JsonConvert.DeserializeObject<GameplayRulesData>(json, Settings)
+        var data = JsonSerializer.Deserialize<GameplayRulesData>(json, Settings)
             ?? throw new ArgumentException("Missing rules payload.");
         return new GameplayRules(data);
     }

@@ -162,3 +162,5 @@ namespace UseItemsAnywhere.Integration
         internal IReadOnlyList<EFT.InventoryLogic.EquipmentSlot> Slots(ItemCategory category) => category switch { ItemCategory.Grenades => Configuration.GrenadeThrowSlots.Value, ItemCategory.Meds => Configuration.MedsSlots.Value, ItemCategory.FoodDrink => Configuration.FoodDrinkSlots.Value, _ => Configuration.FlareSlots.Value };
     }
 }
+
+namespace UseItemsAnywhere.Extensions { }

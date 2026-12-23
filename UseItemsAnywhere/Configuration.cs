@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP.Configuration;
 using DrakiaXYZ.VersionChecker;
 using EFT;
 using EFT.InventoryLogic;
 using UnityEngine;
 using UseItemsAnywhere.QuickUseWheel;
+using UseItemsAnywhere.Extensions;
 using UseItemsAnywhere.Integration;
 
 namespace UseItemsAnywhere;
@@ -76,12 +78,12 @@ public static class Configuration
     public static ConfigEntry<bool> QuickUseShowFoodDrink = null!;
     public static ConfigEntry<bool> QuickUseShowFlares = null!;
     
-    public static readonly HashSet<MongoID> FlareIds =
+    public static readonly HashSet<string> FlareIds =
     [
-        new("62178c4d4ecf221597654e3d"), // Red Flare
-        new("624c0b3340357b5f566e8766"), // Yellow Flare
-        new("6217726288ed9f0845317459"), // green Flare
-        new("62178be9d0050232da3485d9"), // white Flare
+        "62178c4d4ecf221597654e3d", // Red Flare
+        "624c0b3340357b5f566e8766", // Yellow Flare
+        "6217726288ed9f0845317459", // green Flare
+        "62178be9d0050232da3485d9", // white Flare
     ];
     
     private static readonly List<ConfigEntryBase> ConfigEntries = [];
@@ -554,7 +556,7 @@ public static class Configuration
     {
         foreach (var (slot, delay) in ActiveRules.Delays)
         {
-            if (inventory.GetItemsInSlots([slot]).Contains(item))
+            if (inventory.SlotsContainItem([slot], item))
             {
                 var nestingDepth = slot == EquipmentSlot.Backpack
                     ? GetBackpackNestingDepth(inventory, item)
@@ -611,7 +613,7 @@ public static class Configuration
         var nestingDepth = 0;
         foreach (var parentItem in item.GetAllParentItems())
         {
-            if (ReferenceEquals(parentItem, equippedBackpack))
+            if (Equals(parentItem, equippedBackpack))
             {
                 return nestingDepth;
             }

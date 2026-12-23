@@ -1,6 +1,4 @@
-using System.Reflection;
 using EFT;
-using HarmonyLib;
 using RootMotion.FinalIK;
 using UnityEngine;
 
@@ -12,8 +10,6 @@ namespace UseItemsAnywhere.BackpackAccess;
 /// </summary>
 internal sealed class BackpackRummageHands
 {
-    private static readonly FieldInfo? LimbIkField = AccessTools.Field(typeof(Player), "_limbs");
-    private static readonly FieldInfo? TwistBonesField = AccessTools.Field(typeof(Player), "_twistBones");
     private static bool _loggedHandRig;
     private static BackpackRummageHands? _active;
 
@@ -55,7 +51,7 @@ internal sealed class BackpackRummageHands
         _pivot = pivot;
         _leftArm = limbs[0];
         _rightArm = limbs[1];
-        _twistBones = TwistBonesField?.GetValue(player) as TwistRelax[];
+        _twistBones = player._twistBones;
         _leftContact = HandContact.FromWrist(_leftArm.solver.bone3.transform, -1f);
         _rightContact = HandContact.FromWrist(_rightArm.solver.bone3.transform, 1f);
         _leftFingers = new BackpackFingerPose(_leftArm.solver.bone3.transform,
@@ -90,7 +86,7 @@ internal sealed class BackpackRummageHands
         Player player, Transform pivot, Renderer[]? renderers)
     {
         if (!player || !pivot || renderers == null
-            || LimbIkField?.GetValue(player) is not LimbIK[] { Length: > 1 } limbs
+            || player._limbs is not { Length: > 1 } limbs
             || !HasArmBones(limbs[0]) || !HasArmBones(limbs[1])
             || !BackpackAccessAnimation.TryGetLocalRendererBounds(renderers, pivot, out var bounds))
         {
@@ -186,7 +182,7 @@ internal sealed class BackpackRummageHands
     internal static void ApplyActive(Player player)
     {
         var active = _active;
-        if (active == null || active._stopped || !ReferenceEquals(active._player, player)
+        if (active == null || active._stopped || active._player != player
             || !active._pivot || !player.FirstPersonPointOfView
             || player.CustomAnimationsAreProcessing)
         {
