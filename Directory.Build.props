@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
+    <UseItemsCoreVersion>3.0.1</UseItemsCoreVersion>
     <LangVersion>latest</LangVersion>
     <AvaloniaVersion>11.0.0</AvaloniaVersion>
     <IsUseItemsPlugin Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere' Or '$(MSBuildProjectName)' == 'UseItemsAnywhereFika'">true</IsUseItemsPlugin>
@@ -14,7 +15,8 @@
     <TarkovPluginsSPTDir>$(TarkovDir)BepInEx\plugins\spt\</TarkovPluginsSPTDir>
     <TarkovManagedDir>$(TarkovDir)EscapeFromTarkov_Data\Managed\</TarkovManagedDir>
     <TarkovBepInExCoreDir>$(TarkovDir)BepInEx\core\</TarkovBepInExCoreDir>
-    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == '' And Exists('$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll')">$(TarkovDir)BepInEx\plugins\Fika\Fika.Core.dll</FikaAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(MSBuildThisFileDirectory)artifacts\references\Fika.Core.dll</FikaAssemblyPath>
   </PropertyGroup>
   <ItemGroup Condition="'$(IsUseItemsPlugin)' == 'true'">
     <!-- Tarkov/Unity -->

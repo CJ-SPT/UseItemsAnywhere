@@ -3,7 +3,7 @@
     <UseItemsArtifacts>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)artifacts', 'packages', '$(Configuration)'))</UseItemsArtifacts>
     <UseItemsStage>$([MSBuild]::NormalizeDirectory('$(UseItemsArtifacts)', 'stage', '$(MSBuildProjectName)'))</UseItemsStage>
     <UseItemsZipName>$(MSBuildProjectName)-$(Version)-$(Configuration).zip</UseItemsZipName>
-    <UseItemsZipName Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere' And '$(Configuration)' == 'Release'">$(MSBuildProjectName)-$(Version)-SPT-4.1.x.zip</UseItemsZipName>
+    <UseItemsZipName Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectName)-$(UseItemsCoreVersion)-SPT-4.1.x.zip</UseItemsZipName>
   </PropertyGroup>
   <Target Name="CollectUseItemsFiles" Condition="'$(IsUseItemsPlugin)' == 'true'">
     <ItemGroup>
