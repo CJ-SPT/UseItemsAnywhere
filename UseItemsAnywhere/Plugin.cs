@@ -19,7 +19,7 @@ namespace UseItemsAnywhere;
 public class Plugin : BaseUnityPlugin
 {
     public const string PluginGuid = "com.cj.useFromAnywhere";
-    public const string PluginVersion = "2.1.6";
+    public const string PluginVersion = "3.0.1";
 
     private readonly QuickUseWheelController _quickUseWheel = new();
     private readonly ItemUseDelayTimerController _itemUseDelayTimer = new();

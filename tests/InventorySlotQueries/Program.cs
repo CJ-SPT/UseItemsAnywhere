@@ -111,6 +111,8 @@ InventorySlotQueries.CollectNativeItems(bot, botMags, item => item.Id == "bot-ri
 Check(botMags.Count == 2 && ReferenceEquals(botMags[0], sentinel), "Nonalloc query appends and preserves caller-owned output");
 Console.WriteLine("PASS: native failure reproduction, isolated slots, predicate behavior, nesting, exceptions, and bot bounds.");
 
+RaidBindingTests.Run(Check);
+
 // Check every targeted call against the real installed assembly, without running game code.
 var assemblyPath = args.Length > 0 ? args[0] : Path.GetFullPath("../../EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll");
 using var native = AssemblyDefinition.ReadAssembly(assemblyPath);

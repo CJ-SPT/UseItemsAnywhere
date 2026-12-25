@@ -49,14 +49,14 @@ Reject(() => RulesCodec.Deserialize(new string('x', RulesCodec.MaximumJsonLength
 Reject(() => RulesCodec.Deserialize("{\"unexpected\":1}"), "Reject unknown schema");
 
 // Exercise actual installed LiteNetLib serialization, not a substitute writer.
-var request = new RulesRequestPacket { Protocol = 1, CoreVersion = "2.1.6", RequestId = Guid.NewGuid().ToString("N") };
+var request = new RulesRequestPacket { Protocol = 1, CoreVersion = Plugin.PluginVersion, RequestId = Guid.NewGuid().ToString("N") };
 var writer = new NetDataWriter();
 request.Serialize(writer);
 var requestCopy = new RulesRequestPacket();
 requestCopy.Deserialize(new NetDataReader(writer.CopyData()));
 Check(requestCopy.RequestId == request.RequestId && requestCopy.CoreVersion == request.CoreVersion && requestCopy.Protocol == 1,
     "Request packet round trip");
-var reply = new RulesReplyPacket { Protocol = 1, CoreVersion = "2.1.6", RequestId = request.RequestId, RulesJson = json, Error = "" };
+var reply = new RulesReplyPacket { Protocol = 1, CoreVersion = Plugin.PluginVersion, RequestId = request.RequestId, RulesJson = json, Error = "" };
 writer.Reset(); reply.Serialize(writer);
 var replyCopy = new RulesReplyPacket(); replyCopy.Deserialize(new NetDataReader(writer.CopyData()));
 Check(replyCopy.RequestId == request.RequestId && replyCopy.RulesJson == json && replyCopy.Error == "", "Reply packet round trip");
@@ -153,7 +153,7 @@ CoopRuntime.EndSession();
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
 var game = Path.GetFullPath(Path.Combine(root, "../.."));
 using var eft = AssemblyDefinition.ReadAssembly(Path.Combine(game, "EscapeFromTarkov_Data/Managed/Assembly-CSharp.dll"));
-using var fika = AssemblyDefinition.ReadAssembly(Path.Combine(game, "BepInEx/plugins/Fika/Fika.Core.dll"));
+using var fika = AssemblyDefinition.ReadAssembly(typeof(NetDataWriter).Assembly.Location);
 Check(eft.MainModule.GetType("EFT.LocalGame").BaseType.FullName == fika.MainModule.GetType("Fika.Core.Main.GameMode.CoopGame").BaseType.FullName,
     "EFT and Fika share the local-game owner base");
 Check(!fika.MainModule.GetType("Fika.Core.Main.GameMode.CoopGame").Interfaces.Any(i => i.InterfaceType.Name == "IBotGame")

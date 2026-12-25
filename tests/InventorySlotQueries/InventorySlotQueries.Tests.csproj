@@ -6,6 +6,7 @@
     <TarkovDir Condition="'$(TarkovDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\</TarkovDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../UseItemsAnywhere/Patches/RaidItemBindings.cs" Link="RaidItemBindings.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/InventorySlotQueries.cs" Link="InventorySlotQueries.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/InventoryQueryPatches.cs" Link="InventoryQueryPatches.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/ContainerSlotsPatch.cs" Link="ContainerSlotsPatch.cs" />

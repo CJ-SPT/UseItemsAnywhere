@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <TarkovDir Condition="'$(TarkovDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\</TarkovDir>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == ''">$(TarkovDir)BepInEx/plugins/Fika/Fika.Core.dll</FikaAssemblyPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../UseItemsAnywhere/Integration/*.cs" Link="%(Filename)%(Extension)" />
@@ -11,7 +12,7 @@
     <Compile Include="../../UseItemsAnywhereFika/RulesCodec.cs" Link="RulesCodec.cs" />
     <Compile Include="../../UseItemsAnywhereFika/RulesPackets.cs" Link="RulesPackets.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(TarkovDir)EscapeFromTarkov_Data/Managed/Newtonsoft.Json.dll" />
-    <Reference Include="Fika.Core" HintPath="$(TarkovDir)BepInEx/plugins/Fika/Fika.Core.dll" />
+    <Reference Include="Fika.Core" HintPath="$(FikaAssemblyPath)" />
     <Reference Include="Mono.Cecil" HintPath="$(TarkovDir)BepInEx/core/Mono.Cecil.dll" />
   </ItemGroup>
 </Project>

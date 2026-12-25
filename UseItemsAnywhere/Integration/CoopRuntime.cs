@@ -11,8 +11,9 @@ public static class CoopRuntime
     public static RuleSession Session { get; } = new();
     public static bool AddonPresent { get; set; }
     public static bool IsHeadless => Chainloader.PluginInfos.ContainsKey("com.fika.headless");
-    private static bool IsCoopGame => Singleton<AbstractGame>.Instance is BaseLocalGame<EftGamePlayerOwner>
-        && Singleton<AbstractGame>.Instance is not LocalGame;
+    internal static BaseLocalGame<EftGamePlayerOwner>? LocalGameOwner =>
+        Singleton<AbstractGame>.Instance as BaseLocalGame<EftGamePlayerOwner>;
+    private static bool IsCoopGame => LocalGameOwner is { } game && game is not LocalGame;
     private static bool _warned;
     private static bool _missingAddonRaid;
     private static Player? _lastPlayer;
@@ -27,7 +28,7 @@ public static class CoopRuntime
 
     public static bool IsLocalPlayer(Player? player) => !IsHeadless && player != null && player
         && !player.IsAI && player.IsYourPlayer
-        && Singleton<AbstractGame>.Instance is BaseLocalGame<EftGamePlayerOwner> game
+        && LocalGameOwner is { } game
         && game.PlayerOwner && ReferenceEquals(game.PlayerOwner.Player, player)
         && player.HealthController?.IsAlive == true;
 
@@ -66,7 +67,7 @@ public static class CoopRuntime
             EndSession();
         }
 
-        var player = (Singleton<AbstractGame>.Instance as BaseLocalGame<EftGamePlayerOwner>)?.PlayerOwner?.Player;
+        var player = LocalGameOwner?.PlayerOwner?.Player;
         if (!IsLocalPlayer(player)) player = null;
         if (!ReferenceEquals(player, _lastPlayer))
         {

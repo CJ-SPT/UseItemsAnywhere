@@ -1,6 +1,6 @@
 # Fika compatibility
 
-Use Items Anywhere **2.1.6** has a separate optional **UseItemsAnywhereFika 1.0.0** addon, following Skills Extended's core/addon layout. This release targets SPT 4.1.x, EFT 40743, and Fika Core 2.4.3.
+Use Items Anywhere **3.0.1** has a separate optional **UseItemsAnywhereFika 1.0.0** addon, following Skills Extended's core/addon layout. This release targets SPT 4.1.x, EFT 40743, and Fika Core 2.4.3.
 
 ## Installation
 

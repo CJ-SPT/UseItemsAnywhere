@@ -5,12 +5,10 @@ namespace UseItemsAnywhere.UI;
 
 internal sealed class RuntimeUiDocument
 {
-    private AssetBundle? _bundle;
     private readonly RuntimeUiFont _font;
 
-    internal RuntimeUiDocument(AssetBundle bundle, GameObject root, RuntimeUiFont font)
+    internal RuntimeUiDocument(GameObject root, RuntimeUiFont font)
     {
-        _bundle = bundle;
         Root = root;
         _font = font;
     }
@@ -70,8 +68,5 @@ internal sealed class RuntimeUiDocument
         {
             UnityEngine.Object.Destroy(Root);
         }
-
-        _bundle?.Unload(false);
-        _bundle = null;
     }
 }

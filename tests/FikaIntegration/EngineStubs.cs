@@ -127,7 +127,7 @@ namespace UseItemsAnywhere
     }
     public static class Plugin
     {
-        public const string PluginVersion = "2.1.6";
+        public const string PluginVersion = "3.0.1";
         public static ItemUseDelayTimer.ItemUseDelayTimerController? DelayTimer;
         public static Log? LogSource;
         public sealed class Log { public void LogWarning(object? message) { } }
