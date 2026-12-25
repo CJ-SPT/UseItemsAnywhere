@@ -111,6 +111,8 @@ Check(disabled == null && gear._paymentSlots == null && ContainerSlotsPatch.Patc
     && GrenadeThrowingSlotsPatch.PatchPrefix(gear, ref result) && result == previous, "Disabled patches leave native caches alone");
 Check(Query(player, mags).SequenceEqual(original[..3]), "Disabled query filters invalid slots without applying personal rules");
 
+RaidBindingTests.Run(Check);
+
 // Inspect actual GameLibs metadata without loading Unity or running any game code.
 var paths = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
     .ToDictionary(a => a.Key, a => a.Value!);
@@ -149,4 +151,4 @@ foreach (var name in new[] { "Reload", "QuickReload", "ReloadWithAmmo", "ReloadB
 var purchase = game.GetType("EFT.InventoryLogic.ItemManipulator").Methods.Single(m => m.Name == "PurchaseTraderService");
 Check(purchase.Parameters.Any(p => p.Name == "inventoryController" && p.ParameterType.Name == "InventoryController"),
     "Trader service exposes the correct inventory");
-Console.WriteLine($"PASS: {checks} inventory query, isolation, cache and GameLibs contract checks.");
+Console.WriteLine($"PASS: {checks} inventory query, isolation, cache, raid binding and GameLibs contract checks.");

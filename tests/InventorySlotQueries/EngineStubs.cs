@@ -35,6 +35,9 @@ namespace EFT.InventoryLogic
     {
         public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<EquipmentSlot> FastAccessSlots = Array.Empty<EquipmentSlot>();
         public InventoryEquipment Equipment { get; } = new(size);
+        public FastAccess FastAccess { get; } = new();
+        public IEnumerable<Item> GetItemsInSlots(Il2CppSystem.Collections.Generic.List<EquipmentSlot> slots) =>
+            slots.SelectMany(slot => Equipment.GetSlot(slot).Items);
     }
     public class InventoryController(int size)
     {
@@ -42,10 +45,48 @@ namespace EFT.InventoryLogic
         public T? TryCast<T>() where T : class => this as T;
     }
     public static class ItemManipulator { public static void PurchaseTraderService() { } }
+
+    public enum EBoundItem { ItemG, ItemV, Item1, Item2, Item3, Item4, Item5, Item6, Item7, Item8, Item9, Item10 }
+    public sealed class FastAccess
+    {
+        public Dictionary<EBoundItem, Item> BoundItems { get; } = [];
+        public Item? GetBoundItem(EBoundItem key) => BoundItems.GetValueOrDefault(key);
+    }
+    public sealed record BindResult(Item Item, EBoundItem Key, bool Succeeded)
+    {
+        public static BindResult Run(OfflineInventoryController controller, Item item, EBoundItem key, bool simulate) =>
+            new(item, key, simulate && controller.CanBind(item));
+    }
+    public sealed class OfflineInventoryController(string profileId) : InventoryController(15)
+    {
+        public Profile Profile { get; } = new(profileId);
+        public Func<Item, bool> CanBind = _ => true;
+        public int Transactions;
+        public bool TryRunNetworkTransaction(BindResult bind)
+        {
+            if (!bind.Succeeded) throw new InvalidOperationException("Rejected bind submitted");
+            Transactions++;
+            Inventory.FastAccess.BoundItems.Add(bind.Key, bind.Item);
+            return true;
+        }
+    }
 }
 
 namespace EFT
 {
+    public enum EPlayerSide { Usec, Bear, Savage }
+    public sealed record Profile(string ProfileId);
+    public sealed class LocalPlayer : Player
+    {
+        public string ProfileId = "pmc";
+        public bool IsYourPlayer = true, IsAI;
+        public EPlayerSide Side;
+        public void OnGameSessionEnd() { }
+    }
+    public sealed record MainMenuShowOperation(OfflineInventoryController InventoryController)
+    {
+        public void ActivatePreparedProfile() { }
+    }
     public class Player
     {
         public InventoryController InventoryController = null!;
@@ -60,6 +101,11 @@ namespace EFT
 
 namespace UseItemsAnywhere
 {
+    internal static class Plugin
+    {
+        internal static Logger LogSource { get; } = new();
+        internal sealed class Logger { public void LogWarning(string text) => throw new InvalidOperationException(text); }
+    }
     internal static class Configuration
     {
         internal static readonly Integration.TestRules ActiveRules = new();
@@ -72,6 +118,8 @@ namespace UseItemsAnywhere.Integration
     internal static class CoopRuntime
     {
         internal static bool FeaturesEnabled = true;
+        internal static bool IsHeadless;
+        internal static object? LocalGameOwner = new();
         internal static EFT.Player? LocalPlayer;
         internal static bool IsLocalPlayer(EFT.Player? player) => player != null && player == LocalPlayer;
     }
@@ -87,6 +135,7 @@ namespace HarmonyLib
     public static class AccessTools
     {
         public static MethodInfo Method(Type type, string name) => type.GetMethod(name)!;
+        public static MethodInfo DeclaredMethod(Type type, string name) => type.GetMethod(name)!;
         public static MethodInfo PropertyGetter(Type type, string name) => type.GetProperty(name)!.GetMethod!;
     }
 }
@@ -95,5 +144,14 @@ namespace SPTushonka.Reflection.Patching
 {
     public abstract class ModulePatch { protected abstract MethodBase GetTargetMethod(); }
     public class PatchPrefixAttribute : Attribute { }
+    public class PatchPostfixAttribute : Attribute { }
     public class PatchFinalizerAttribute : Attribute { }
+}
+
+namespace SPTushonka.Reflection.Il2Cpp
+{
+    public static class ListExtensions
+    {
+        public static Il2CppSystem.Collections.Generic.List<T> ToIl2CppList<T>(this IEnumerable<T> items) => [..items];
+    }
 }

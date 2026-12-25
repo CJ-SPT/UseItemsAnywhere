@@ -62,13 +62,12 @@ internal sealed class RuntimeUiService
             if (!prefab)
             {
                 _logger.LogError($"{displayName} prefab was not found in {bundlePath}");
-                bundle.Unload(false);
                 return null;
             }
 
             root = UnityEngine.Object.Instantiate(prefab!, _persistentParent, false);
             root.name = instanceName;
-            var document = new RuntimeUiDocument(bundle, root, _font);
+            var document = new RuntimeUiDocument(root, _font);
             bindPrefab(document);
             document.Hide();
             return document;
@@ -80,8 +79,15 @@ internal sealed class RuntimeUiService
             {
                 UnityEngine.Object.Destroy(root);
             }
-            bundle?.Unload(false);
             return null;
+        }
+        finally
+        {
+            // Keep the instantiated UI assets and release the bundle before Unity starts shutting down.
+            if (bundle)
+            {
+                bundle!.Unload(false);
+            }
         }
     }
 

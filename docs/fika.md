@@ -1,6 +1,6 @@
 # Fika compatibility
 
-Use Items Anywhere **3.0.0** targets SPT 5.0.0 and EFT 1.3.5.1 build 48982. The optional **UseItemsAnywhereFika 2.0.0** add-on targets Fika Core 3.0.0.
+Use Items Anywhere **3.0.1** targets SPT 5.0.0 and EFT 1.3.5.1 build 48982. The optional **UseItemsAnywhereFika 2.0.0** add-on targets Fika Core 3.0.0.
 
 ## Installation
 

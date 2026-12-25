@@ -7,6 +7,8 @@
   <ItemGroup>
     <Compile Include="../../UseItemsAnywhere/Patches/InventorySlotQueries.cs" Link="InventorySlotQueries.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/InventorySlotScope.cs" Link="InventorySlotScope.cs" />
+    <Compile Include="../../UseItemsAnywhere/Extensions/InventoryExtensions.cs" Link="InventoryExtensions.cs" />
+    <Compile Include="../../UseItemsAnywhere/Patches/RaidItemBindings.cs" Link="RaidItemBindings.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/ContainerSlotsPatch.cs" Link="ContainerSlotsPatch.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/PaymentSlotsPatch.cs" Link="PaymentSlotsPatch.cs" />
     <Compile Include="../../UseItemsAnywhere/Patches/GrenadeThrowingSlotsPatch.cs" Link="GrenadeThrowingSlotsPatch.cs" />
