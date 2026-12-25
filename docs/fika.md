@@ -5,7 +5,7 @@ Use Items Anywhere **3.0.1** targets SPT 5.0.0 and EFT 1.3.5.1 build 48982. The 
 ## Installation
 
 - Standalone SPT: extract the core ZIP into the game directory.
-- Fika: install both ZIPs on every player, the host, and the headless client when used. Their DLLs belong together in `BepInEx/plugins/UseItemsAnywhere/`.
+- For Fika, install the core and add-on ZIPs for your SPT version from the same release on every player, host and headless client. Replace both DLLs in `BepInEx/plugins/UseItemsAnywhere/` when updating. The add-on checks the core version embedded when it was built.
 - The core ZIP contains `UseItemsAnywhere.dll`, `quickusewheel`, `itemusedelaytimer`, and the license. The addon ZIP contains `UseItemsAnywhereFika.dll` and the license. Neither includes game, Unity, or Fika dependencies.
 - Restart the affected clients after installation. No SPT server plugin or profile migration is required.
 

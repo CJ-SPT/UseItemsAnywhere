@@ -4,7 +4,7 @@
     <Product>Use Items Anywhere</Product>
     <Copyright>Copyright © 2026 CJ-SPT</Copyright>
     <PackageLicenseExpression>CC-BY-NC-ND-4.0</PackageLicenseExpression>
-    <Version>3.0.1</Version>
+    <Version>$(UseItemsCoreVersion)</Version>
   </PropertyGroup>
 
   <!-- Gets the commit hash from git -->

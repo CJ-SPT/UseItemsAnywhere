@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
+    <UseItemsCoreVersion>3.0.1</UseItemsCoreVersion>
     <LangVersion>latest</LangVersion>
     <GameLibsVersion>1.3.5.1-48982.8</GameLibsVersion>
     <IsUseItemsPlugin Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere' Or '$(MSBuildProjectName)' == 'UseItemsAnywhereFika'">true</IsUseItemsPlugin>
