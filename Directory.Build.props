@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
-    <UseItemsCoreVersion>3.0.1</UseItemsCoreVersion>
+    <UseItemsCoreVersion>3.0.2</UseItemsCoreVersion>
     <LangVersion>latest</LangVersion>
     <AvaloniaVersion>11.0.0</AvaloniaVersion>
     <IsUseItemsPlugin Condition="'$(MSBuildProjectName)' == 'UseItemsAnywhere' Or '$(MSBuildProjectName)' == 'UseItemsAnywhereFika'">true</IsUseItemsPlugin>

@@ -34,6 +34,16 @@ function Assert-UseItemsPackage([string]$path, [string]$plugin, [string]$version
         $module = [Mono.Cecil.ModuleDefinition]::ReadModule($stream)
         try {
             if ($plugin -eq 'UseItemsAnywhere') {
+                if ($target.Spt -eq '5.0.x') {
+                    $dependency = $module.GetType('UseItemsAnywhere.Plugin').CustomAttributes | Where-Object {
+                        $_.AttributeType.Name -eq 'BepInDependency' -and
+                        $_.Constructor.Parameters[1].ParameterType.FullName -eq 'System.String' -and
+                        $_.ConstructorArguments[0].Value -eq 'com.sptushonka.core'
+                    }
+                    if (!$dependency -or $dependency.ConstructorArguments[1].Value -ne '~5.0.0') {
+                        throw "Expected the SPT core dependency to cover 5.0.x in $path"
+                    }
+                }
                 $fields = $module.GetType('UseItemsAnywhere.Plugin').Fields
                 if (($fields | Where-Object Name -eq 'PluginVersion').Constant -ne $version -or
                     ($fields | Where-Object Name -eq 'TarkovVersion').Constant -ne $target.EftBuild -or
