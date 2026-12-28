@@ -19,11 +19,11 @@ namespace UseItemsAnywhere;
 [BepInPlugin(PluginGuid, "Use Items Anywhere", PluginVersion)]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.fika.headless", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInDependency("com.sptushonka.core", "5.0.0")]
+[BepInDependency("com.sptushonka.core", "~5.0.0")]
 public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.cj.useFromAnywhere";
-    public const string PluginVersion = "3.0.1";
+    public const string PluginVersion = "3.0.2";
 
     private readonly QuickUseWheelController _quickUseWheel = new();
     private readonly ItemUseDelayTimerController _itemUseDelayTimer = new();

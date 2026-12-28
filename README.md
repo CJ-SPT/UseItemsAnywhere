@@ -1,6 +1,6 @@
 # Use Items Anywhere
 
-[Version 3.0.1](docs/release-notes/3.0.1.md) supports SPT 4.1.x and 5.0.x in separate ZIPs. This branch targets SPT 5.0.x and EFT 1.3.5.1 build 48982. Download the [release](https://github.com/CJ-SPT/UseItemsAnywhere/releases/latest) for your SPT version and extract only that core ZIP into the game directory. For co-op, install the [Fika add-on](docs/fika.md) on every client and host.
+[Version 3.0.2](docs/release-notes/3.0.2.md) supports SPT 4.1.x and 5.0.x in separate ZIPs. This branch targets SPT 5.0.x and EFT 1.3.5.1 build 48982. Download the [release](https://github.com/CJ-SPT/UseItemsAnywhere/releases/latest) for your SPT version and extract only that core ZIP into the game directory. For co-op, install the [Fika add-on](docs/fika.md) on every client and host.
 
 Hold **H** for the item wheel and **Left Alt + H** for weapon devices. Configure allowed slots, access delays and [category positions](docs/category-slots.md) in the BepInEx settings.
 
